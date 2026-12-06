@@ -77,6 +77,18 @@ class TestCalculatorPage(unittest.TestCase):
                 with self.subTest(file=name, call=forbidden):
                     self.assertNotIn(forbidden, code)
 
+    def test_visitor_finds_what_it_is_and_what_to_do_next(self):
+        with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:
+            js = f.read()
+        for key in ("lead", "step1", "step2", "step3", "status", "cta_title", "cta_linkedin", "cta_issue", "cta_repo"):
+            with self.subTest(key=key):
+                self.assertIn(f'data-i18n="{key}"', self.html)
+                self.assertEqual(js.count(f"      {key}: "), 2, f"{key} must exist in both languages")
+        for link in ("https://www.linkedin.com/in/reichanimpram",
+                     "https://github.com/reichani/kefil/issues/new?template=try-kefil.md"):
+            self.assertIn(link, self.html)
+        self.assertIn("scrollIntoView", js)
+
     def test_examples_embedded_are_valid_json(self):
         with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:
             text = f.read()

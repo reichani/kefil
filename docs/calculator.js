@@ -13,6 +13,16 @@
     tr: {
       title: "Kefil hesaplayıcı",
       subtitle: "Yapay zekâ ajanınıza ne kadar güvenebilirsiniz?",
+      lead: "Kefil, yapay zekâ ajanlarınıza kredi notu verir: geçmişinden ne kadar güvenilir olduğunu ölçer ve her değişikliğin ne kadar insan incelemesi istediğini söyler.",
+      step1: "Aşağıdan bir örnek ajan seçin.",
+      step2: "Kararı ve nedenlerini okuyun.",
+      step3: "Kendi ajanınızın sayılarını girin.",
+      status: "Erken aşama, ücretsiz ve açık kaynak. Reponuzda kendiliğinden çalışan GitHub Action Aralık ortasında geliyor; pilot kontenjanı açık.",
+      cta_title: "Kefil'i kendi ajanlarınızda mı istiyorsunuz?",
+      cta_hint: "Pilot ücretsiz. Kod ya da PR içeriği paylaşmanız gerekmez.",
+      cta_linkedin: "LinkedIn'den yazın",
+      cta_issue: "GitHub'da pilot formu",
+      cta_repo: "Projeyi takip edin",
       privacy: "Bu sayfa hiçbir veri göndermez. Hesap tamamen tarayıcınızda yapılır; sayfanın güvenlik politikası dış bağlantıyı kapatır.",
       examples: "Örnekle başlayın",
       examples_hint: "Sentetik verilerle üç ajan. Birini seçin, sayılar ve örnek bir değişiklik dolsun.",
@@ -60,6 +70,16 @@
     en: {
       title: "Kefil calculator",
       subtitle: "How far can you trust your AI agent?",
+      lead: "Kefil gives your AI agents a credit rating: it measures how far each one can be trusted from its own track record, and tells you how much human review each change needs.",
+      step1: "Pick an example agent below.",
+      step2: "Read the decision and why.",
+      step3: "Enter your own agent's numbers.",
+      status: "Early, free and open source. A GitHub Action that runs in your repository on its own is coming in mid-December; pilot places are open.",
+      cta_title: "Want Kefil on your own agents?",
+      cta_hint: "The pilot is free. You do not need to share code or pull-request contents.",
+      cta_linkedin: "Message on LinkedIn",
+      cta_issue: "Pilot form on GitHub",
+      cta_repo: "Follow the project",
       privacy: "This page sends no data anywhere. Everything is computed in your browser; the page's security policy blocks outside connections.",
       examples: "Start with an example",
       examples_hint: "Three agents with synthetic data. Pick one to fill in the numbers and a sample change.",
@@ -159,6 +179,10 @@
     $("files").value = pr.files.join("\n"); $("lines").value = pr.lines;
     $("cvss").value = pr.cvss.length ? Math.max.apply(null, pr.cvss) : "";
     update();
+    // On a phone the result is far below the form: bring it into view.
+    var target = $("pr-result").hidden ? $("channel-result") : $("pr-result");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
   function intValue(id) {

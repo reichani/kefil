@@ -104,3 +104,15 @@ input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--acc
 .note p { margin: 0; color: var(--muted); font-size: 14px; }
 .foot { display: flex; gap: 18px; flex-wrap: wrap; padding-bottom: 30px; font-size: 14px; color: var(--muted); }
 .foot a { color: var(--accent); }
+.intro { margin-top: 20px; }
+.lead { font-size: 18px; margin: 0 0 10px; }
+.steps { margin: 0 0 10px; padding-left: 22px; }
+.steps li { margin: 2px 0; }
+.status { margin: 0; font-size: 14px; color: var(--warn); }
+.cta-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.cta-links a {
+  display: inline-block; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--accent);
+  color: var(--accent); text-decoration: none; font-weight: 600;
+}
+.cta-links a.primary { background: var(--accent); color: var(--card); }
+.result { scroll-margin-top: 12px; }
