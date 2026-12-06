@@ -171,6 +171,14 @@ class TestConsistency(unittest.TestCase):
         self.assertFalse([k for k in KNOWN_DISCREPANCIES if k[0] == P01_REV1],
                          "rev1 must not carry known discrepancies")
 
+    def test_participant_counts_are_never_changed_by_kefil(self):
+        # Counts belong to the participant, who produces and approves them.
+        # A revision may recompute rates; it may not change a count.
+        keys = ("channel", "role", "window_start", "window_end", "closed", "merged", "caught", "escaped")
+        approved = [{k: r[k] for k in keys} for r in _rows(P01_CHANNELS)]
+        revised = [{k: r[k] for k in keys} for r in _rows(P01_REV1)]
+        self.assertEqual(approved, revised)
+
     def test_known_discrepancies_are_current(self):
         for t in (self.test_aidev_channels, self.test_aidev_summary, self.test_participant_01):
             t()
