@@ -40,6 +40,33 @@
 
   <p class="privacy" data-i18n="privacy">Bu sayfa hiçbir veri göndermez. Hesap tamamen tarayıcınızda yapılır; sayfanın güvenlik politikası dış bağlantıyı kapatır.</p>
 
+  <section class="card" id="intake">
+    <h2 id="intake-title"></h2>
+    <p class="hint" id="intake-hint"></p>
+    <fieldset class="q">
+      <legend id="q1"></legend>
+      <div class="choices" id="q1-choices"></div>
+    </fieldset>
+    <fieldset class="q">
+      <legend id="q2"></legend>
+      <div class="choices" id="q2-choices"></div>
+    </fieldset>
+    <div class="q" id="q4-block" hidden>
+      <p class="qtext" id="q4"></p>
+      <div class="choices">
+        <button type="button" class="pill" id="scan-yes"></button>
+        <button type="button" class="pill" id="scan-no"></button>
+      </div>
+    </div>
+    <fieldset class="q" id="q5-block" hidden>
+      <legend id="q5"></legend>
+      <div class="choices" id="q5-choices"></div>
+    </fieldset>
+    <p class="outcome" id="intake-outcome" hidden></p>
+    <div id="checklists"></div>
+    <button type="button" class="secondary" id="print-checklist" hidden></button>
+  </section>
+
   <section class="card">
     <h2 data-i18n="examples">Örnekle başlayın</h2>
     <p class="hint" data-i18n="examples_hint">Sentetik verilerle üç ajan. Birini seçin, sayılar ve değişiklik dolsun.</p>
@@ -50,14 +77,14 @@
     <section class="card">
       <h2 data-i18n="history">Ajanın geçmişi</h2>
       <p class="hint" data-i18n="history_hint">Son 90 gün gibi bir dönemde bu ajanın PR'ları.</p>
-      <label for="closed"><span data-i18n="closed">Kapanan PR</span>
-        <small data-i18n="closed_help">Birleşen ve birleşmeden kapatılan, hepsi</small></label>
+      <label for="closed"><span data-i18n="closed">Sonuçlanan iş</span>
+        <small data-i18n="closed_help">Dönem içinde sonuçlanan işlerin tamamı: birleşen ve birleşmeden kapatılan PR'lar, ya da onaylanan ve reddedilen taslaklar</small></label>
       <input id="closed" name="closed" type="number" min="0" step="1" inputmode="numeric" required>
-      <label for="caught"><span data-i18n="caught">İncelemede yakalanan</span>
-        <small data-i18n="caught_help">Birleşmeden kapatılan ya da hatalı diye geri gönderilen</small></label>
+      <label for="caught"><span data-i18n="caught">Etkisinden önce yakalanan</span>
+        <small data-i18n="caught_help">Sonuçlananlardan, etkisini göstermeden önce incelemede reddedilen ya da hatalı diye geri gönderilenler</small></label>
       <input id="caught" name="caught" type="number" min="0" step="1" inputmode="numeric" required>
-      <label for="escaped"><span data-i18n="escaped">Sonradan kaçan</span>
-        <small data-i18n="escaped_help">Birleştikten sonra düzeltme ya da geri alma gerektiren</small></label>
+      <label for="escaped"><span data-i18n="escaped">Etkisinden sonra kaçan</span>
+        <small data-i18n="escaped_help">Kabul edilip etkisini gösterdikten sonra düzeltme, geri alma ya da özür gerektirenler</small></label>
       <input id="escaped" name="escaped" type="number" min="0" step="1" inputmode="numeric" required>
       <details class="howto">
         <summary data-i18n="howto">Bu sayıları nasıl bulurum?</summary>
@@ -120,6 +147,7 @@
 
 <script src="kefil-engine.js"></script>
 <script src="kefil-explain.js"></script>
+<script src="kefil-intake.js"></script>
 <script src="calculator.js"></script>
 </body>
 </html>

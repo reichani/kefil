@@ -24,36 +24,53 @@ Small organizations that already let AI agents act on their behalf: solo founder
 
 ## How it works
 
-Kefil borrows the vocabulary of credit risk, where these questions have well-tested answers.
+Kefil borrows the vocabulary of credit risk, where the question "how far can we trust this borrower, and what do we lose if we are wrong?" has well-tested answers. The full specification, from which every number can be reproduced by hand, is [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md).
 
 | Credit risk | Kefil |
 |---|---|
-| Borrower | An agent or agent channel |
-| Exposure at default (EAD) | Exposure class of what the agent can touch (M1 to M5) |
-| Loss given default (LGD) | Risk class of the area it works in (R1 to R4) |
-| Default | A defect in the agent's work |
-| Probability of default (PD) | Defect rate and escape rate, estimated from pull-request history |
-| Expected loss (EL) | PD × LGD × EAD |
+| Borrower | An agent channel: one agent doing one kind of work in one repository or process |
+| Default | A defect in a unit of the agent's work (in a repository, a pull request) |
+| Probability of default (PD) | Three rates estimated from the channel's own history: PD defect, PD escape and PD fail |
+| Exposure at default (EAD) | How much one change touches, from 0 to 1: its size, its breadth, and whether code changed without a test |
+| Loss given default (LGD) | How severe a defect in the touched area would be, from the most sensitive path class R1 to R4 |
+| Expected loss (EL) | PD fail (95% upper bound) × EAD × LGD, banded into ratings AAA to D |
 
-Two rates are estimated per channel:
+Kefil works in two layers.
 
-- **PD defect:** the share of the agent's closed pull requests that were caught as defective (closed without merging, or sent back) before reaching the main branch.
-- **PD escape:** the share of merged pull requests that later needed a fix. This is the rate that matters most, because these failures reached users.
+**Channel layer: how far can this agent be trusted?** For one agent channel and a lookback window (for example the last 90 days, holding back the most recent 7 so that late problems can surface), Kefil counts:
 
-Small organizations have little data, and a channel with zero observed escapes is not proof of zero risk. Kefil therefore uses the low-default-portfolio approach from credit risk:
+| Input | Definition |
+|---|---|
+| Closed | Units of work that reached an outcome in the window: merged and closed-without-merging pull requests (or, outside a repository, drafts approved and rejected) |
+| Caught | Closed units stopped before they took effect: closed without merging, or sent back as defective in review |
+| Escaped | Units that took effect and later needed a fix or a revert, linked to their cause with a `Cause: #NNN` line |
 
-- Rates are estimated with a Jeffreys prior, Beta(0.5, 0.5).
-- EL uses the 95% upper bound of PD escape, not the point estimate.
-- A channel with fewer than 30 closed pull requests in the window is reported but not rated (NR).
+From these, with `merged = closed − caught`:
 
-EL = PD escape (95% upper bound) × mean(LGD × EAD).
+- **PD defect** is the rate of caught in closed: how often review stops the agent's work.
+- **PD escape** is the rate of escaped in merged: how often defects get past review. This is the failure users feel.
+- **PD fail** is the rate of caught plus escaped in closed: how often a unit of work is defective at all.
+
+Small organizations have little data, and zero observed escapes is not proof of zero risk. Kefil therefore uses the low-default-portfolio approach from credit risk: every rate is estimated with a Jeffreys prior, Beta(0.5, 0.5); decisions use the 95% upper bound, not the point estimate; and a channel with fewer than 30 closed units in the window is reported but not rated (NR).
+
+**Pull-request layer: how risky is this change?** When a pull request is opened, review has not happened yet, so the relevant probability is that the change is defective at all. Kefil multiplies the channel's PD fail upper bound by the change's EAD and LGD to get its expected loss, maps that to a rating, and returns one decision:
+
+| Order | Condition | Decision |
+|---|---|---|
+| 1 | The change touches an R4 path (workflows, secrets) or adds a dependency with CVSS 9.0 or higher | BLOCK |
+| 2 | The channel is not rated (NR) | HUMAN_REVIEW_REQUIRED |
+| 3 | Rating AAA or AA | LIGHT_REVIEW |
+| 3 | Rating A or BBB | STANDARD_REVIEW |
+| 3 | Rating BB, B, C or D | STRICT_HUMAN_GATE |
+
+Kefil never merges anything. It tells a person how much care a change needs, and why.
 
 ## What Kefil needs from your repository
 
 - Pull-request history, read through the GitHub API.
 - An `Agent: <name>` line in each agent-authored pull request, so work can be attributed to the right channel.
 - A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted.
-- A short registry file listing your agents with their exposure class, risk class and expected run frequency.
+- A short record of your agents: who owns each one, where it can write and how its work is checked. Until Kefil collects this itself, it is drawn up as an agent map with the team.
 
 ## Status
 
@@ -75,7 +92,7 @@ Next:
 
 ## Try it
 
-1. Open the [calculator](https://reichani.github.io/kefil/) (English and Turkish). Enter three numbers about one agent, optionally describe one of its pull requests, and read the result in plain language. It runs entirely in your browser and sends nothing anywhere. Three synthetic example agents are built in.
+1. Open the [calculator](https://reichani.github.io/kefil/) (English and Turkish). Answer two questions about the AI tools your team uses, then enter one agent's counts for a lookback window (closed, caught before taking effect, escaped afterwards), optionally describe one of its pull requests, and read the result in plain language. It runs entirely in your browser and sends nothing anywhere. Three synthetic example agents are built in.
 2. See what Kefil would say on real-looking pull requests in the [synthetic demo](examples/demo/README.md): one comment for each of the five decisions.
 3. Read [what to do with a result](docs/GUIDE.md) ([Türkçe](docs/GUIDE.tr.md)).
 

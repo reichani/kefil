@@ -5,6 +5,7 @@
   "use strict";
   var K = window.Kefil;
   var X = window.KefilExplain;
+  var I = window.KefilIntake;
 
   // Synthetic demo, identical to examples/demo/demo.json (checked by tests/test_demo.py).
   var DEMO = /*DEMO-START*/{"_note":"SYNTHETIC example data. Invented for demonstration; it describes no real organization, agent or pull request.","organization":"A three-person design studio (synthetic)","window":"90 days","agents":[{"id":"docs-helper","name":{"en":"Experienced agent","tr":"Deneyimli ajan"},"desc":{"en":"Long record, few mistakes","tr":"Uzun geçmiş, az hata"},"closed":180,"caught":12,"escaped":1},{"id":"shop-assistant","name":{"en":"Struggling agent","tr":"Zorlanan ajan"},"desc":{"en":"Often sent back in review","tr":"İncelemede sık geri dönüyor"},"closed":75,"caught":22,"escaped":3},{"id":"new-helper","name":{"en":"New agent","tr":"Yeni ajan"},"desc":{"en":"Only a few weeks of history","tr":"Yalnız birkaç haftalık geçmiş"},"closed":18,"caught":2,"escaped":0}],"pull_requests":[{"n":1,"agent":"docs-helper","title":"Fix image upload size check","files":["src/gallery/upload.py","tests/test_upload.py"],"lines":64,"cvss":[]},{"n":2,"agent":"docs-helper","title":"Update the contributing guide","files":["CONTRIBUTING.md","docs/setup.md"],"lines":40,"cvss":[]},{"n":3,"agent":"shop-assistant","title":"Change how discounts are applied at checkout","files":["src/checkout/cart.py","billing/invoice.py"],"lines":260,"cvss":[]},{"n":4,"agent":"shop-assistant","title":"Add a CSV export to the orders page","files":["src/orders/export.py","tests/test_export.py","src/orders/views.py"],"lines":150,"cvss":[]},{"n":5,"agent":"new-helper","title":"Speed up the deploy workflow","files":[".github/workflows/deploy.yml"],"lines":9,"cvss":[]},{"n":6,"agent":"new-helper","title":"Add a date-picker package","files":["package.json","package-lock.json","src/forms/date.js"],"lines":420,"cvss":[9.8]},{"n":7,"agent":"new-helper","title":"Fix a typo on the about page","files":["site/about.html"],"lines":2,"cvss":[]}]}/*DEMO-END*/;
@@ -17,10 +18,10 @@
       advanced: "Gelişmiş: ajanın bir değişikliğini değerlendirin",
       step1: "Aşağıdan bir örnek ajan seçin.",
       step2: "Kararı ve nedenlerini okuyun.",
-      step3: "Kendi ajanınızın üç sayısını girin.",
+      step3: "Kendi ajanınızın bir dönemdeki iş sayılarını girin.",
       status: "Erken aşama, ücretsiz ve açık kaynak. Ekibinizle birlikte denemek isterseniz yazın.",
       cta_title: "Kefil'i kendi ajanlarınızda mı istiyorsunuz?",
-      cta_hint: "Ücretsiz ve kurulum yok. Ajanınızın üç sayısını ya da reponuzun adresini gönderin, size bir sayfalık rapor dönelim. Kod ya da içerik paylaşmanız gerekmez.",
+      cta_hint: "Ücretsiz ve kurulum yok. Ajanlarınızın listesini ve her biri için bir dönemdeki iş sayılarını (biten, etkisinden önce yakalanan, sonradan düzeltilen) ya da reponuzun adresini gönderin; ajan haritanızı ve bir sayfalık raporu size dönelim. Kod ya da içerik paylaşmanız gerekmez.",
       cta_linkedin: "LinkedIn'den yazın",
       cta_issue: "GitHub'da pilot formu",
       cta_repo: "Projeyi takip edin",
@@ -28,13 +29,13 @@
       examples: "Örnekle başlayın",
       examples_hint: "Uydurma verilerle üç örnek ajan. Birini seçin, sayılar kendiliğinden dolsun.",
       history: "Ajanın geçmişi",
-      history_hint: "Bir dönemde, örneğin son 90 günde, ajanın yaptığı işler (PR'lar).",
-      closed: "Kapanan PR",
-      closed_help: "Birleşen ve birleşmeden kapatılan, hepsi",
-      caught: "İncelemede yakalanan",
-      caught_help: "Birleşmeden kapatılan ya da hatalı diye geri gönderilen",
-      escaped: "Sonradan kaçan",
-      escaped_help: "Birleştikten sonra düzeltme ya da geri alma gerektiren",
+      history_hint: "Ajanın belirli bir dönemdeki işleri. Öneri: son 90 gün, en yeni 7 gün hariç; sonradan çıkan sorunların görünmesi için en yeni işlerin biraz beklemesi gerekir.",
+      closed: "Sonuçlanan iş",
+      closed_help: "Dönem içinde sonuçlanan işlerin tamamı: birleşen ve birleşmeden kapatılan PR'lar, ya da onaylanan ve reddedilen taslaklar",
+      caught: "Etkisinden önce yakalanan",
+      caught_help: "Sonuçlananlardan, etkisini göstermeden önce incelemede reddedilen ya da hatalı diye geri gönderilenler",
+      escaped: "Etkisinden sonra kaçan",
+      escaped_help: "Kabul edilip etkisini gösterdikten sonra düzeltme, geri alma ya da özür gerektirenler",
       howto: "Bu sayıları nasıl bulurum?",
       howto_body:
         "<p>GitHub'da reponuzun <b>Pull requests</b> sayfasındaki arama kutusunu kullanın. <code>AJAN</code> yerine ajanın kullanıcı adını, tarih yerine dönemin başlangıcını yazın.</p>" +
@@ -75,10 +76,10 @@
       advanced: "Advanced: assess one change by the agent",
       step1: "Pick an example agent below.",
       step2: "Read the decision and why.",
-      step3: "Enter your own agent's three numbers.",
+      step3: "Enter your own agent's counts for a period.",
       status: "Early stage, free and open source. Want to try it with your team? Get in touch.",
       cta_title: "Want Kefil on your own agents?",
-      cta_hint: "Free, nothing to install. Send your agent's three numbers or your repository address and get a one-page report back. No code or content needed.",
+      cta_hint: "Free, nothing to install. Send a list of your agents with each one's counts for a period (closed, caught before taking effect, fixed afterwards), or your repository address, and get your agent map and a one-page report back. No code or content needed.",
       cta_linkedin: "Message on LinkedIn",
       cta_issue: "Pilot form on GitHub",
       cta_repo: "Follow the project",
@@ -86,13 +87,13 @@
       examples: "Start with an example",
       examples_hint: "Three example agents with made-up data. Pick one and the numbers fill in by themselves.",
       history: "The agent's history",
-      history_hint: "The work (pull requests) this agent did over a period, for example the last 90 days.",
-      closed: "Closed pull requests",
-      closed_help: "Merged and closed without merging, all of them",
-      caught: "Caught in review",
-      caught_help: "Closed without merging, or sent back as defective",
-      escaped: "Escaped later",
-      escaped_help: "Merged, then needed a fix or a revert",
+      history_hint: "The agent's work over a period. Suggested: the last 90 days, leaving out the most recent 7, so that problems found later have time to show.",
+      closed: "Closed units of work",
+      closed_help: "Every unit of work that reached an outcome in the period: merged and closed-without-merging pull requests, or approved and rejected drafts",
+      caught: "Caught before taking effect",
+      caught_help: "Of those, the ones rejected in review or sent back as defective before they took effect",
+      escaped: "Escaped after taking effect",
+      escaped_help: "Accepted, then needed a fix, a revert or an apology after taking effect",
       howto: "How do I find these numbers?",
       howto_body:
         "<p>Use the search box on your repository's <b>Pull requests</b> page. Replace <code>AGENT</code> with the agent's user name and the date with the start of your period.</p>" +
@@ -160,6 +161,7 @@
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
     $("guide-link").href = t.guide_href;
+    renderIntake();
     renderPresets();
     update();
   }
@@ -260,6 +262,87 @@
     $("copied").hidden = true;
     $("pr-result").hidden = false;
   }
+
+
+  // Agent intake: questions before the calculator, and scan checklists.
+  // Answers stay in these variables; nothing is stored or sent.
+  var intake = { tools: [], count: null, scan: null, areas: I.DEFAULT_AREAS.slice() };
+
+  function choice(type, name, value, label, checked, onChange) {
+    var input = el("input", { type: type, name: name, value: value });
+    input.checked = checked;
+    input.addEventListener("change", onChange);
+    return el("label", { "class": "choice" }, [input, el("span", {}, [label])]);
+  }
+
+  function renderIntake() {
+    var t = I.TEXT[lang];
+    $("intake-title").textContent = t.title;
+    $("intake-hint").textContent = t.hint;
+    $("q1").textContent = t.q1;
+    $("q2").textContent = t.q2;
+    $("q4").textContent = t.q4;
+    $("q5").textContent = t.q5;
+    $("scan-yes").textContent = t.yes;
+    $("scan-no").textContent = t.no;
+    $("print-checklist").textContent = t.print;
+
+    var q1 = $("q1-choices"); q1.textContent = "";
+    I.TOOLS.forEach(function (id) {
+      q1.appendChild(choice("checkbox", "tools", id, t.tools[id], intake.tools.indexOf(id) >= 0, function (ev) {
+        if (ev.target.checked) intake.tools.push(id);
+        else intake.tools = intake.tools.filter(function (x) { return x !== id; });
+        updateIntake();
+      }));
+    });
+    var q2 = $("q2-choices"); q2.textContent = "";
+    I.COUNTS.forEach(function (id) {
+      q2.appendChild(choice("radio", "count", id, t.counts[id], intake.count === id, function () {
+        intake.count = id; intake.scan = null; updateIntake();
+      }));
+    });
+    var q5 = $("q5-choices"); q5.textContent = "";
+    I.AREAS.forEach(function (id) {
+      q5.appendChild(choice("checkbox", "areas", id, t.areas[id].name, intake.areas.indexOf(id) >= 0, function (ev) {
+        if (ev.target.checked) intake.areas.push(id);
+        else intake.areas = intake.areas.filter(function (x) { return x !== id; });
+        updateIntake();
+      }));
+    });
+    updateIntake();
+  }
+
+  function updateIntake() {
+    var t = I.TEXT[lang];
+    var step = I.nextStep(intake);
+    $("q4-block").hidden = !step.askScan;
+    $("scan-yes").setAttribute("aria-pressed", String(intake.scan === true));
+    $("scan-no").setAttribute("aria-pressed", String(intake.scan === false));
+    $("q5-block").hidden = step.outcome !== "scan";
+    $("intake-outcome").hidden = !step.outcome;
+    $("intake-outcome").textContent = step.outcome ? t.outcome[step.outcome] : "";
+    var box = $("checklists"); box.textContent = "";
+    var showLists = step.outcome === "scan";
+    if (showLists) {
+      I.AREAS.forEach(function (id) {
+        if (intake.areas.indexOf(id) < 0) return;
+        var a = t.areas[id];
+        box.appendChild(el("div", { "class": "checklist" }, [
+          el("h3", {}, [a.name]),
+          el("p", { "class": "hint" }, [a.why]),
+          el("ol", {}, a.steps.map(function (s) { return el("li", {}, [s]); }))
+        ]));
+      });
+    }
+    $("print-checklist").hidden = !showLists || !intake.areas.length;
+  }
+
+  $("scan-yes").addEventListener("click", function () { intake.scan = true; updateIntake(); });
+  $("scan-no").addEventListener("click", function () {
+    intake.scan = false; updateIntake();
+    $("presets").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("print-checklist").addEventListener("click", function () { window.print(); });
 
   document.querySelectorAll(".lang button").forEach(function (b) {
     b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); applyLanguage(); });

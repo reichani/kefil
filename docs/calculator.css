@@ -118,3 +118,23 @@ input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--acc
 .result { scroll-margin-top: 12px; }
 .advanced > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .advanced[open] > summary { margin-bottom: 8px; }
+fieldset.q { border: 0; padding: 0; margin: 16px 0 0; }
+fieldset.q legend, .qtext { font-weight: 600; padding: 0; margin: 0 0 8px; }
+.q { margin-top: 16px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; font-size: 15px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; background: var(--bg); cursor: pointer; }
+.choice input { width: auto; margin: 0; }
+.pill { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; }
+.pill[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.outcome { margin: 16px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--info-bg); color: var(--info); }
+.checklist { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+.checklist h3 { font-size: 16px; margin: 0 0 2px; }
+.checklist ol { margin: 6px 0 0; padding-left: 22px; }
+button.secondary { margin-top: 14px; border: 1px solid var(--accent); background: var(--card); color: var(--accent);
+  padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+@media print {
+  .top, .intro, .privacy, .foot, form, .result, .card:not(#intake), #print-checklist, .lang { display: none !important; }
+  body { background: #fff; color: #000; }
+  #intake { border: 0; }
+}
