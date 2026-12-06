@@ -81,6 +81,7 @@ Kefil is designed so that measuring an agent never requires publishing what the 
 |---|---|---|
 | Code: risk engine, workflows, scripts (`src/`, `tests/`, `.github/`, `benchmarks/**/*.py`) | Apache License 2.0, see [LICENSE](LICENSE) | Permissive like MIT, so it can be used in private and public repositories and embedded in other tools. It also includes an explicit patent grant from every contributor and does not grant rights to the Kefil name, which protects users and the project as it grows. Running Kefil in your CI places no obligations on you. |
 | Data derived from AIDev (`benchmarks/aidev/*.csv`) | CC BY 4.0 | Same license as the source dataset; keeps the attribution chain to the original research. |
+| Participant aggregate tables (`data/participants/`) | CC BY 4.0 | Published only with the participating organization's approval; aggregate counts and rates only. |
 | Governance playbook (planned) | CC BY 4.0 | So small organizations can adapt and share it freely, with attribution. |
 
 ## Contributing
