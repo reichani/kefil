@@ -63,6 +63,7 @@ Available now:
 
 - The risk engine (`src/risk_engine.py`), specified formula by formula in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md), with scenario tests that run on every pull request.
 - External validation of the PD method on the public AIDev dataset of agent-authored pull requests: [benchmarks/aidev](benchmarks/aidev/README.md).
+- A browser [calculator](https://reichani.github.io/kefil/) and the plain-language pull-request comment (`src/plain_language.py`) in English and Turkish, with a [guide](docs/GUIDE.md) for each decision. The browser engine is tested to give exactly the same results as the Python engine.
 
 Next:
 
@@ -74,7 +75,11 @@ Next:
 
 ## Try it
 
-Kefil is early, and the most useful thing right now is to run it with a few real teams. If you want to try it on your own agents but are not sure where to start, or have no one technical to set it up, open an issue with the [Try Kefil](https://github.com/reichani/kefil/issues/new?template=try-kefil.md) template or message the maintainer on [LinkedIn](https://www.linkedin.com/in/reichanimpram). You do not need to share code or pull-request contents to start a conversation.
+1. Open the [calculator](https://reichani.github.io/kefil/) (English and Turkish). Enter three numbers about one agent, optionally describe one of its pull requests, and read the result in plain language. It runs entirely in your browser and sends nothing anywhere. Three synthetic example agents are built in.
+2. See what Kefil would say on real-looking pull requests in the [synthetic demo](examples/demo/README.md): one comment for each of the five decisions.
+3. Read [what to do with a result](docs/GUIDE.md) ([Türkçe](docs/GUIDE.tr.md)).
+
+To try it on your own agents with help, or if you have no one technical to set it up, open an issue with the [Try Kefil](https://github.com/reichani/kefil/issues/new?template=try-kefil.md) template or message the maintainer on [LinkedIn](https://www.linkedin.com/in/reichanimpram). You do not need to share code or pull-request contents to start a conversation.
 
 ## Data boundary
 
@@ -88,9 +93,10 @@ To report a vulnerability, or content that should not be in this repository, see
 
 | Component | License | Why |
 |---|---|---|
-| Code: risk engine, workflows, scripts (`src/`, `tests/`, `.github/`, `benchmarks/**/*.py`) | Apache License 2.0, see [LICENSE](LICENSE) | Permissive like MIT, so it can be used in private and public repositories and embedded in other tools. It also includes an explicit patent grant from every contributor and does not grant rights to the Kefil name, which protects users and the project as it grows. Running Kefil in your CI places no obligations on you. |
+| Code: risk engine, calculator, workflows, scripts (`src/`, `docs/*.js`, `docs/*.html`, `docs/*.css`, `tests/`, `scripts/`, `.github/`, `benchmarks/**/*.py`) | Apache License 2.0, see [LICENSE](LICENSE) | Permissive like MIT, so it can be used in private and public repositories and embedded in other tools. It also includes an explicit patent grant from every contributor and does not grant rights to the Kefil name, which protects users and the project as it grows. Running Kefil in your CI places no obligations on you. |
 | Data derived from AIDev (`benchmarks/aidev/*.csv`) | CC BY 4.0 | Same license as the source dataset; keeps the attribution chain to the original research. |
 | Participant aggregate tables (`data/participants/`) | CC BY 4.0 | Published only with the participating organization's approval; aggregate counts and rates only. |
+| Synthetic demo data (`examples/`) | CC BY 4.0 | Invented for demonstration; free to reuse with attribution. |
 | Governance playbook (planned) | CC BY 4.0 | So small organizations can adapt and share it freely, with attribution. |
 
 ## Contributing

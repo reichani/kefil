@@ -1,0 +1,130 @@
+{
+ "_note": "SYNTHETIC example data. Invented for demonstration; it describes no real organization, agent or pull request.",
+ "organization": "A three-person design studio (synthetic)",
+ "window": "90 days",
+ "agents": [
+  {
+   "id": "docs-helper",
+   "name": {
+    "en": "Experienced agent",
+    "tr": "Deneyimli ajan"
+   },
+   "desc": {
+    "en": "Long record, few mistakes",
+    "tr": "Uzun geçmiş, az hata"
+   },
+   "closed": 180,
+   "caught": 12,
+   "escaped": 1
+  },
+  {
+   "id": "shop-assistant",
+   "name": {
+    "en": "Struggling agent",
+    "tr": "Zorlanan ajan"
+   },
+   "desc": {
+    "en": "Often sent back in review",
+    "tr": "İncelemede sık geri dönüyor"
+   },
+   "closed": 75,
+   "caught": 22,
+   "escaped": 3
+  },
+  {
+   "id": "new-helper",
+   "name": {
+    "en": "New agent",
+    "tr": "Yeni ajan"
+   },
+   "desc": {
+    "en": "Only a few weeks of history",
+    "tr": "Yalnız birkaç haftalık geçmiş"
+   },
+   "closed": 18,
+   "caught": 2,
+   "escaped": 0
+  }
+ ],
+ "pull_requests": [
+  {
+   "n": 1,
+   "agent": "docs-helper",
+   "title": "Fix image upload size check",
+   "files": [
+    "src/gallery/upload.py",
+    "tests/test_upload.py"
+   ],
+   "lines": 64,
+   "cvss": []
+  },
+  {
+   "n": 2,
+   "agent": "docs-helper",
+   "title": "Update the contributing guide",
+   "files": [
+    "CONTRIBUTING.md",
+    "docs/setup.md"
+   ],
+   "lines": 40,
+   "cvss": []
+  },
+  {
+   "n": 3,
+   "agent": "shop-assistant",
+   "title": "Change how discounts are applied at checkout",
+   "files": [
+    "src/checkout/cart.py",
+    "billing/invoice.py"
+   ],
+   "lines": 260,
+   "cvss": []
+  },
+  {
+   "n": 4,
+   "agent": "shop-assistant",
+   "title": "Add a CSV export to the orders page",
+   "files": [
+    "src/orders/export.py",
+    "tests/test_export.py",
+    "src/orders/views.py"
+   ],
+   "lines": 150,
+   "cvss": []
+  },
+  {
+   "n": 5,
+   "agent": "new-helper",
+   "title": "Speed up the deploy workflow",
+   "files": [
+    ".github/workflows/deploy.yml"
+   ],
+   "lines": 9,
+   "cvss": []
+  },
+  {
+   "n": 6,
+   "agent": "new-helper",
+   "title": "Add a date-picker package",
+   "files": [
+    "package.json",
+    "package-lock.json",
+    "src/forms/date.js"
+   ],
+   "lines": 420,
+   "cvss": [
+    9.8
+   ]
+  },
+  {
+   "n": 7,
+   "agent": "new-helper",
+   "title": "Fix a typo on the about page",
+   "files": [
+    "site/about.html"
+   ],
+   "lines": 2,
+   "cvss": []
+  }
+ ]
+}

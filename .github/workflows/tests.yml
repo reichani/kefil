@@ -28,6 +28,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Compile all Python sources
-        run: python -m compileall -q src tests
-      - name: Run tests (standard library only)
-        run: python -m unittest discover -s tests -v
+        run: python -m compileall -q src tests scripts
+      - name: Run tests (standard library only; Node.js checks the browser engine)
+        env:
+          KEFIL_REQUIRE_NODE: "1"
+        run: |
+          node --version
+          python -m unittest discover -s tests -v

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network access of any kind: everything is computed in this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Kefil hesaplayıcı</title>
+<link rel="stylesheet" href="calculator.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">K</span>
+      <div>
+        <h1 data-i18n="title">Kefil hesaplayıcı</h1>
+        <p class="sub" data-i18n="subtitle">Yapay zekâ ajanınıza ne kadar güvenebilirsiniz?</p>
+      </div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="tr" aria-pressed="true">Türkçe</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <p class="lead" data-i18n="lead">Kefil, yapay zekâ ajanlarınıza kredi notu verir: geçmişinden ne kadar güvenilir olduğunu ölçer ve her değişikliğin ne kadar insan incelemesi istediğini söyler.</p>
+    <ol class="steps">
+      <li data-i18n="step1">Aşağıdan bir örnek ajan seçin.</li>
+      <li data-i18n="step2">Kararı ve nedenlerini okuyun.</li>
+      <li data-i18n="step3">Kendi ajanınızın sayılarını girin.</li>
+    </ol>
+    <p class="status" data-i18n="status">Erken aşama, ücretsiz ve açık kaynak. Reponuzda kendiliğinden çalışan GitHub Action Aralık ortasında geliyor; pilot kontenjanı açık.</p>
+  </section>
+
+  <p class="privacy" data-i18n="privacy">Bu sayfa hiçbir veri göndermez. Hesap tamamen tarayıcınızda yapılır; sayfanın güvenlik politikası dış bağlantıyı kapatır.</p>
+
+  <section class="card">
+    <h2 data-i18n="examples">Örnekle başlayın</h2>
+    <p class="hint" data-i18n="examples_hint">Sentetik verilerle üç ajan. Birini seçin, sayılar ve değişiklik dolsun.</p>
+    <div class="presets" id="presets"></div>
+  </section>
+
+  <form id="form" novalidate>
+    <section class="card">
+      <h2 data-i18n="history">Ajanın geçmişi</h2>
+      <p class="hint" data-i18n="history_hint">Son 90 gün gibi bir dönemde bu ajanın PR'ları.</p>
+      <label for="closed"><span data-i18n="closed">Kapanan PR</span>
+        <small data-i18n="closed_help">Birleşen ve birleşmeden kapatılan, hepsi</small></label>
+      <input id="closed" name="closed" type="number" min="0" step="1" inputmode="numeric" required>
+      <label for="caught"><span data-i18n="caught">İncelemede yakalanan</span>
+        <small data-i18n="caught_help">Birleşmeden kapatılan ya da hatalı diye geri gönderilen</small></label>
+      <input id="caught" name="caught" type="number" min="0" step="1" inputmode="numeric" required>
+      <label for="escaped"><span data-i18n="escaped">Sonradan kaçan</span>
+        <small data-i18n="escaped_help">Birleştikten sonra düzeltme ya da geri alma gerektiren</small></label>
+      <input id="escaped" name="escaped" type="number" min="0" step="1" inputmode="numeric" required>
+      <details class="howto">
+        <summary data-i18n="howto">Bu sayıları nasıl bulurum?</summary>
+        <div data-i18n-html="howto_body"></div>
+      </details>
+    </section>
+
+    </section>
+    <details class="card advanced" id="advanced">
+      <summary data-i18n="advanced">Gelişmiş: ajanın bir değişikliğini değerlendirin</summary>
+      <p class="hint" data-i18n="change_hint">Ajanın açtığı bir PR'ı değerlendirmek için.</p>
+      <label for="files"><span data-i18n="files">Değişen dosyalar</span>
+        <small data-i18n="files_help">Her satıra bir dosya yolu, örneğin src/app.py</small></label>
+      <textarea id="files" name="files" rows="5" spellcheck="false"></textarea>
+      <label for="lines"><span data-i18n="lines">Değişen satır sayısı</span>
+        <small data-i18n="lines_help">Eklenen ve silinen satırların toplamı</small></label>
+      <input id="lines" name="lines" type="number" min="0" step="1" inputmode="numeric">
+      <label for="cvss"><span data-i18n="cvss">Yeni bağımlılığın CVSS puanı</span>
+        <small data-i18n="cvss_help">Yeni bir paket eklendiyse ve bilinen bir açığı varsa; yoksa boş bırakın</small></label>
+      <input id="cvss" name="cvss" type="number" min="0" max="10" step="0.1" inputmode="decimal">
+    </details>
+  </form>
+
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <section class="card result" id="channel-result" aria-live="polite" hidden>
+    <h2 data-i18n="channel_result">Ajanın durumu</h2>
+    <div id="channel-body"></div>
+  </section>
+
+  <section class="card result" id="pr-result" aria-live="polite" hidden>
+    <div class="decision" id="decision"></div>
+    <div class="result-actions">
+      <button type="button" id="copy" data-i18n="copy">PR yorumu olarak kopyala</button>
+      <span id="copied" class="copied" data-i18n="copied" hidden>Kopyalandı</span>
+    </div>
+  </section>
+
+  <section class="card cta" id="cta">
+    <h2 data-i18n="cta_title">Kefil'i kendi ajanlarınızda mı istiyorsunuz?</h2>
+    <p class="hint" data-i18n="cta_hint">Pilot ücretsiz. Kod ya da PR içeriği paylaşmanız gerekmez.</p>
+    <div class="cta-links">
+      <a class="primary" id="cta-linkedin" href="https://www.linkedin.com/in/reichanimpram" rel="noopener" data-i18n="cta_linkedin">LinkedIn'den yazın</a>
+      <a id="cta-issue" href="https://github.com/reichani/kefil/issues/new?template=try-kefil.md" rel="noopener" data-i18n="cta_issue">GitHub'da pilot formu</a>
+      <a id="cta-repo" href="https://github.com/reichani/kefil" rel="noopener" data-i18n="cta_repo">Projeyi takip edin</a>
+    </div>
+  </section>
+
+  <section class="card note">
+    <p data-i18n-html="about"></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <a href="https://github.com/reichani/kefil" data-i18n="repo">Kaynak kod</a>
+  <a id="guide-link" href="https://github.com/reichani/kefil/blob/main/docs/GUIDE.tr.md" data-i18n="guide">Ne yapmalı rehberi</a>
+  <a href="https://github.com/reichani/kefil/blob/main/docs/RISK-ENGINE.md" data-i18n="method">Yöntem</a>
+  <span>Apache 2.0</span>
+</footer>
+
+<script src="kefil-engine.js"></script>
+<script src="kefil-explain.js"></script>
+<script src="calculator.js"></script>
+</body>
+</html>
