@@ -32,6 +32,7 @@ Decisions taken by the accountable human on the eight silent agents: three revie
 
 ## What these numbers do and do not show
 
+- Correction (6 December 2026): on review, one of the two escapes counted for C01 is a false match. The fix pull request referred to the earlier pull request as a dependency, not as the cause of the problem. The fault it fixed began before the window and was live for about three months. The table above is left as published; the corrected count and a rule that ignores dependency references will appear in the next baseline.
 - The escape rate is a lower bound. Four of the six escapes the organization knew about left no reference that a pull-request scan can find. The `Cause:` line closes this gap from now on.
 - PD defect counts every pull request closed without merging, including duplicates and superseded work, so it overstates defects.
 - One organization is a case study, not a benchmark.
