@@ -1,0 +1,31 @@
+# Data boundary
+
+Kefil measures agents. It does not need, and must never publish, the work the agents did.
+
+This document is the rule for what may enter this repository, its issues, its pull requests and its example data. Everything in a public repository, including unmerged pull requests, is visible to anyone.
+
+## May enter
+
+- The method: formulas, priors, thresholds of the rating scale, and the code that computes them.
+- Generic scenario descriptions, written so they apply to any organization.
+- Aggregate counts per agent channel for a stated time window: closed, merged, caught and escaped pull requests.
+- Computed rates and ratings derived from those counts: PD defect, PD escape, EL, rating.
+- Synthetic example data, clearly labelled as synthetic.
+- Results computed on public datasets, with their source and license cited.
+
+## Must never enter
+
+- Pull-request titles, descriptions, diffs, review comments or commit messages from a participating organization.
+- Any content produced by the agents being measured (text, code, media).
+- Personal data of anyone, including end users, customers, contributors or children.
+- Internal business rules, quality thresholds or calibration values of a participating organization's own product.
+- Names of a participating organization's customers, partners or staff, unless they have agreed in writing.
+- Secrets of any kind: tokens, keys, credentials, internal URLs.
+
+## How aggregate data is shared
+
+A participating organization runs Kefil inside its own repository. Only the aggregate table (counts and computed rates per channel, per window) may be copied here, and only after the accountable human of that organization has approved it. Channel names may be replaced with neutral labels.
+
+## When in doubt
+
+Leave it out. A missing data point can be added later; a published one cannot be withdrawn.
