@@ -77,14 +77,14 @@
     <section class="card">
       <h2 data-i18n="history">Ajanın geçmişi</h2>
       <p class="hint" data-i18n="history_hint">Son 90 gün gibi bir dönemde bu ajanın PR'ları.</p>
-      <label for="closed"><span data-i18n="closed">Kapanan PR</span>
-        <small data-i18n="closed_help">Birleşen ve birleşmeden kapatılan, hepsi</small></label>
+      <label for="closed"><span data-i18n="closed">Sonuçlanan iş</span>
+        <small data-i18n="closed_help">Dönem içinde sonuçlanan işlerin tamamı: birleşen ve birleşmeden kapatılan PR'lar, ya da onaylanan ve reddedilen taslaklar</small></label>
       <input id="closed" name="closed" type="number" min="0" step="1" inputmode="numeric" required>
-      <label for="caught"><span data-i18n="caught">İncelemede yakalanan</span>
-        <small data-i18n="caught_help">Birleşmeden kapatılan ya da hatalı diye geri gönderilen</small></label>
+      <label for="caught"><span data-i18n="caught">Etkisinden önce yakalanan</span>
+        <small data-i18n="caught_help">Sonuçlananlardan, etkisini göstermeden önce incelemede reddedilen ya da hatalı diye geri gönderilenler</small></label>
       <input id="caught" name="caught" type="number" min="0" step="1" inputmode="numeric" required>
-      <label for="escaped"><span data-i18n="escaped">Sonradan kaçan</span>
-        <small data-i18n="escaped_help">Birleştikten sonra düzeltme ya da geri alma gerektiren</small></label>
+      <label for="escaped"><span data-i18n="escaped">Etkisinden sonra kaçan</span>
+        <small data-i18n="escaped_help">Kabul edilip etkisini gösterdikten sonra düzeltme, geri alma ya da özür gerektirenler</small></label>
       <input id="escaped" name="escaped" type="number" min="0" step="1" inputmode="numeric" required>
       <details class="howto">
         <summary data-i18n="howto">Bu sayıları nasıl bulurum?</summary>

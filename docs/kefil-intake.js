@@ -38,7 +38,7 @@
       counts: { none: "Hiçbiri", "1_3": "1–3", "4_10": "4–10", "10_plus": "10'dan fazla", unknown: "Bilmiyorum" },
       outcome: {
         none: "Kendi başına yazan bir ajanınız yoksa bugünkü risk düşük. Yine de araçların nasıl kullanılacağına dair kısa bir kural yazmanızı öneririz. Bir ajan eklediğinizde aşağıdaki hesaplayıcıyla ona bakabilirsiniz.",
-        known: "Ajanlarınızı biliyorsunuz, bu iyi bir başlangıç. Her biri için aşağıdaki hesaplayıcıya üç sayıyı girip ne kadar dikkatle kontrol edilmesi gerektiğine bakabilirsiniz. Hepsini birlikte haritalamak isterseniz sayfanın altından bize yazın.",
+        known: "Ajanlarınızı biliyorsunuz, bu iyi bir başlangıç. Her biri için aşağıdaki hesaplayıcıya bir dönemdeki iş sayılarını (sonuçlanan, etkisinden önce yakalanan, etkisinden sonra kaçan) girip işinin ne kadar dikkatle kontrol edilmesi gerektiğine bakabilirsiniz. Hepsini birlikte haritalamak isterseniz sayfanın altından bize yazın.",
         no_scan: "Sorun değil. Aşağıdan örnek bir ajan seçip hesaplayıcının ne söylediğine bakabilirsiniz.",
         scan: "Seçtiğiniz her alan için birkaç adım var. Bulduğunuz her aracı not edin: adı, ne iş yaptığı, kimin sorumlu olduğu, işine kimin baktığı. Listeyi birlikte haritalamak isterseniz sayfanın altından bize yazın."
       },
@@ -123,7 +123,7 @@
       counts: { none: "None", "1_3": "1–3", "4_10": "4–10", "10_plus": "More than 10", unknown: "I don't know" },
       outcome: {
         none: "If no agent writes on its own, your risk today is low. A short rule on how the tools may be used is still worth writing. When you add an agent, you can check it with the calculator below.",
-        known: "You know your agents, which is a good start. For each one, enter three numbers in the calculator below to see how carefully its work should be checked. If you want to map them all together, write to us at the bottom of the page.",
+        known: "You know your agents, which is a good start. For each one, enter its counts for a period (closed, caught before taking effect, escaped afterwards) in the calculator below to see how carefully its work should be checked. If you want to map them all together, write to us at the bottom of the page.",
         no_scan: "No problem. Pick an example agent below and see what the calculator says.",
         scan: "Each area you chose has a few steps. Note every tool you find: its name, what it does, who is responsible, and who checks its work. If you want to map the list together, write to us at the bottom of the page."
       },
