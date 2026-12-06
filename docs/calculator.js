@@ -1,0 +1,250 @@
+// SPDX-License-Identifier: Apache-2.0
+// Kefil calculator page. Runs entirely in the browser; makes no network calls
+// (the page's Content-Security-Policy forbids them).
+(function () {
+  "use strict";
+  var K = window.Kefil;
+  var X = window.KefilExplain;
+
+  // Synthetic demo, identical to examples/demo/demo.json (checked by tests/test_demo.py).
+  var DEMO = /*DEMO-START*/{"_note":"SYNTHETIC example data. Invented for demonstration; it describes no real organization, agent or pull request.","organization":"A three-person design studio (synthetic)","window":"90 days","agents":[{"id":"docs-helper","name":{"en":"Experienced agent","tr":"Deneyimli ajan"},"desc":{"en":"Long record, few mistakes","tr":"Uzun geçmiş, az hata"},"closed":180,"caught":12,"escaped":1},{"id":"shop-assistant","name":{"en":"Struggling agent","tr":"Zorlanan ajan"},"desc":{"en":"Often sent back in review","tr":"İncelemede sık geri dönüyor"},"closed":75,"caught":22,"escaped":3},{"id":"new-helper","name":{"en":"New agent","tr":"Yeni ajan"},"desc":{"en":"Only a few weeks of history","tr":"Yalnız birkaç haftalık geçmiş"},"closed":18,"caught":2,"escaped":0}],"pull_requests":[{"n":1,"agent":"docs-helper","title":"Fix image upload size check","files":["src/gallery/upload.py","tests/test_upload.py"],"lines":64,"cvss":[]},{"n":2,"agent":"docs-helper","title":"Update the contributing guide","files":["CONTRIBUTING.md","docs/setup.md"],"lines":40,"cvss":[]},{"n":3,"agent":"shop-assistant","title":"Change how discounts are applied at checkout","files":["src/checkout/cart.py","billing/invoice.py"],"lines":260,"cvss":[]},{"n":4,"agent":"shop-assistant","title":"Add a CSV export to the orders page","files":["src/orders/export.py","tests/test_export.py","src/orders/views.py"],"lines":150,"cvss":[]},{"n":5,"agent":"new-helper","title":"Speed up the deploy workflow","files":[".github/workflows/deploy.yml"],"lines":9,"cvss":[]},{"n":6,"agent":"new-helper","title":"Add a date-picker package","files":["package.json","package-lock.json","src/forms/date.js"],"lines":420,"cvss":[9.8]},{"n":7,"agent":"new-helper","title":"Fix a typo on the about page","files":["site/about.html"],"lines":2,"cvss":[]}]}/*DEMO-END*/;
+
+  var T = {
+    tr: {
+      title: "Kefil hesaplayıcı",
+      subtitle: "Yapay zekâ ajanınıza ne kadar güvenebilirsiniz?",
+      privacy: "Bu sayfa hiçbir veri göndermez. Hesap tamamen tarayıcınızda yapılır; sayfanın güvenlik politikası dış bağlantıyı kapatır.",
+      examples: "Örnekle başlayın",
+      examples_hint: "Sentetik verilerle üç ajan. Birini seçin, sayılar ve örnek bir değişiklik dolsun.",
+      history: "Ajanın geçmişi",
+      history_hint: "Son 90 gün gibi bir dönemde bu ajanın PR'ları.",
+      closed: "Kapanan PR",
+      closed_help: "Birleşen ve birleşmeden kapatılan, hepsi",
+      caught: "İncelemede yakalanan",
+      caught_help: "Birleşmeden kapatılan ya da hatalı diye geri gönderilen",
+      escaped: "Sonradan kaçan",
+      escaped_help: "Birleştikten sonra düzeltme ya da geri alma gerektiren",
+      howto: "Bu sayıları nasıl bulurum?",
+      howto_body:
+        "<p>GitHub'da reponuzun <b>Pull requests</b> sayfasındaki arama kutusunu kullanın. <code>AJAN</code> yerine ajanın kullanıcı adını, tarih yerine dönemin başlangıcını yazın.</p>" +
+        "<p><b>Kapanan:</b> <code>is:pr is:closed author:AJAN closed:&gt;=2026-09-01</code></p>" +
+        "<p><b>Yakalanan:</b> <code>is:pr is:unmerged is:closed author:AJAN closed:&gt;=2026-09-01</code></p>" +
+        "<p><b>Kaçan:</b> birleşen PR'lardan hangilerinin sonradan bir düzeltme ya da geri alma PR'ı gerektirdiğini sayın. Kesin bilmiyorsanız bildiğiniz kadarını yazın; Kefil temkinli bir üst sınır kullanır.</p>",
+      change: "Bir değişiklik",
+      optional: "isteğe bağlı",
+      change_hint: "Ajanın açtığı bir PR'ı değerlendirmek için.",
+      files: "Değişen dosyalar",
+      files_help: "Her satıra bir dosya yolu, örneğin src/app.py",
+      lines: "Değişen satır sayısı",
+      lines_help: "Eklenen ve silinen satırların toplamı",
+      cvss: "Yeni bağımlılığın CVSS puanı",
+      cvss_help: "Yeni bir paket eklendiyse ve bilinen bir açığı varsa; yoksa boş bırakın",
+      channel_result: "Ajanın durumu",
+      rated: "Dereceli",
+      not_rated: "Derecesiz (NR)",
+      to_go: "Derece için {n} kapanan PR daha gerekiyor.",
+      stat_defect: "her 100 PR'dan incelemede geri dönen",
+      stat_escape: "her 100 birleşen PR'dan sonradan düzeltme isteyen",
+      stat_fail_up: "her 100 PR'dan en kötü durumda sorun çıkaran (%95 üst sınır)",
+      none: "yok",
+      copy: "PR yorumu olarak kopyala",
+      copied: "Kopyalandı",
+      err_counts: "Sayılar tam sayı olmalı; yakalanan kapanandan, kaçan da birleşenden (kapanan eksi yakalanan) büyük olamaz.",
+      err_lines: "Değişiklik için dosya listesiyle birlikte satır sayısını da girin.",
+      about: "Kefil, küçük ekiplerin yazma yetkisi verdiği yapay zekâ ajanlarını kredi riski yöntemiyle derecelendiren açık kaynak bir araçtır. Kefil karar vermez; kararı siz verirsiniz. Örnekler sentetiktir, gerçek bir kuruluşu anlatmaz.",
+      repo: "Kaynak kod",
+      guide: "Ne yapmalı rehberi",
+      method: "Yöntem",
+      guide_href: "https://github.com/reichani/kefil/blob/main/docs/GUIDE.tr.md"
+    },
+    en: {
+      title: "Kefil calculator",
+      subtitle: "How far can you trust your AI agent?",
+      privacy: "This page sends no data anywhere. Everything is computed in your browser; the page's security policy blocks outside connections.",
+      examples: "Start with an example",
+      examples_hint: "Three agents with synthetic data. Pick one to fill in the numbers and a sample change.",
+      history: "The agent's history",
+      history_hint: "This agent's pull requests over a period such as the last 90 days.",
+      closed: "Closed pull requests",
+      closed_help: "Merged and closed without merging, all of them",
+      caught: "Caught in review",
+      caught_help: "Closed without merging, or sent back as defective",
+      escaped: "Escaped later",
+      escaped_help: "Merged, then needed a fix or a revert",
+      howto: "How do I find these numbers?",
+      howto_body:
+        "<p>Use the search box on your repository's <b>Pull requests</b> page. Replace <code>AGENT</code> with the agent's user name and the date with the start of your period.</p>" +
+        "<p><b>Closed:</b> <code>is:pr is:closed author:AGENT closed:&gt;=2026-09-01</code></p>" +
+        "<p><b>Caught:</b> <code>is:pr is:unmerged is:closed author:AGENT closed:&gt;=2026-09-01</code></p>" +
+        "<p><b>Escaped:</b> count the merged pull requests that later needed a fix or revert pull request. If you are not sure, enter what you know; Kefil uses a cautious upper bound.</p>",
+      change: "A change",
+      optional: "optional",
+      change_hint: "To assess one pull request the agent opened.",
+      files: "Changed files",
+      files_help: "One file path per line, for example src/app.py",
+      lines: "Lines changed",
+      lines_help: "Lines added plus lines removed",
+      cvss: "CVSS score of a new dependency",
+      cvss_help: "Only if a new package was added and has a known vulnerability; otherwise leave empty",
+      channel_result: "The agent's standing",
+      rated: "Rated",
+      not_rated: "Not rated (NR)",
+      to_go: "{n} more closed pull requests needed for a rating.",
+      stat_defect: "in every 100 pull requests sent back in review",
+      stat_escape: "in every 100 merged pull requests needed a fix later",
+      stat_fail_up: "in every 100 pull requests cause trouble at worst (95% upper bound)",
+      none: "none",
+      copy: "Copy as a pull-request comment",
+      copied: "Copied",
+      err_counts: "Counts must be whole numbers; caught cannot exceed closed, and escaped cannot exceed merged (closed minus caught).",
+      err_lines: "For a change, enter the number of lines changed together with the file list.",
+      about: "Kefil is an open-source tool that rates the AI agents small teams give write access to, using credit-risk methods. Kefil does not decide; you do. The examples are synthetic and describe no real organization.",
+      repo: "Source code",
+      guide: "What-to-do guide",
+      method: "Method",
+      guide_href: "https://github.com/reichani/kefil/blob/main/docs/GUIDE.md"
+    }
+  };
+
+  var TONE = {
+    LIGHT_REVIEW: "tone-ok", STANDARD_REVIEW: "tone-info", STRICT_HUMAN_GATE: "tone-warn",
+    HUMAN_REVIEW_REQUIRED: "tone-warn", BLOCK: "tone-bad"
+  };
+
+  var lang = (navigator.language || "en").toLowerCase().indexOf("tr") === 0 ? "tr" : "en";
+  var lastMarkdown = "";
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (children || []).forEach(function (c) { e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+
+  function perHundred(x) {
+    var n = Math.floor(x * 100 + 0.5);
+    return n >= 1 ? String(n) : "<1";
+  }
+
+  function applyLanguage() {
+    var t = T[lang];
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t[n.getAttribute("data-i18n")]; });
+    // Static strings defined above only; no user input is ever inserted as HTML.
+    document.querySelectorAll("[data-i18n-html]").forEach(function (n) { n.innerHTML = t[n.getAttribute("data-i18n-html")]; });
+    document.querySelectorAll(".lang button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+    });
+    $("guide-link").href = t.guide_href;
+    renderPresets();
+    update();
+  }
+
+  function renderPresets() {
+    var box = $("presets");
+    box.textContent = "";
+    DEMO.agents.forEach(function (a) {
+      var b = el("button", { type: "button" }, [el("strong", {}, [a.name[lang]]), el("span", {}, [a.desc[lang]])]);
+      b.addEventListener("click", function () { loadPreset(a.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function loadPreset(id) {
+    var a = DEMO.agents.filter(function (x) { return x.id === id; })[0];
+    var pr = DEMO.pull_requests.filter(function (p) { return p.agent === id; })[0];
+    $("closed").value = a.closed; $("caught").value = a.caught; $("escaped").value = a.escaped;
+    $("files").value = pr.files.join("\n"); $("lines").value = pr.lines;
+    $("cvss").value = pr.cvss.length ? Math.max.apply(null, pr.cvss) : "";
+    update();
+  }
+
+  function intValue(id) {
+    var v = $(id).value.trim();
+    if (v === "") return null;
+    var n = Number(v);
+    return Number.isInteger(n) ? n : NaN;
+  }
+
+  function showError(msg) {
+    $("error").textContent = msg;
+    $("error").hidden = !msg;
+  }
+
+  function stat(num, label) {
+    return el("div", { "class": "stat" }, [el("div", { "class": "num" }, [num]), el("div", { "class": "lbl" }, [label])]);
+  }
+
+  function update() {
+    var t = T[lang];
+    var c = intValue("closed"), k = intValue("caught"), e = intValue("escaped");
+    $("channel-result").hidden = true;
+    $("pr-result").hidden = true;
+    showError("");
+    if (c === null || k === null || e === null) return;
+    var history;
+    try {
+      history = K.channelHistory(c, k, e);
+    } catch (err) {
+      showError(t.err_counts);
+      return;
+    }
+
+    var ch = K.rateChannel(history);
+    var body = $("channel-body");
+    body.textContent = "";
+    body.appendChild(el("span", { "class": "badge " + (ch.rated ? "tone-ok" : "tone-warn") }, [ch.rated ? t.rated : t.not_rated]));
+    if (!ch.rated) body.appendChild(el("p", {}, [t.to_go.replace("{n}", String(K.MIN_RATED - history.closed))]));
+    body.appendChild(el("div", { "class": "stats" }, [
+      stat(perHundred(ch.pd_defect.mean), t.stat_defect),
+      stat(ch.pd_escape ? perHundred(ch.pd_escape.mean) : t.none, t.stat_escape),
+      stat(perHundred(ch.pd_fail.upper95), t.stat_fail_up)
+    ]));
+    $("channel-result").hidden = false;
+
+    var files = $("files").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!files.length) return;
+    var lines = intValue("lines");
+    if (lines === null || isNaN(lines) || lines < 0) { showError(t.err_lines); return; }
+    var cvssRaw = $("cvss").value.trim();
+    var cvss = cvssRaw === "" ? [] : [Number(cvssRaw)];
+
+    var change = { files: files, lines_changed: lines, new_dependency_cvss: cvss };
+    var x = X.explain(history, change, lang);
+    lastMarkdown = X.renderMarkdown(X.explain(history, change, "tr")) + "\n---\n\n" + X.renderMarkdown(X.explain(history, change, "en"));
+
+    var box = $("decision");
+    box.textContent = "";
+    box.appendChild(el("span", { "class": "badge " + TONE[x.decision] }, [x.rating === "NR" ? "NR" : x.rating]));
+    box.appendChild(el("h3", {}, [x.title]));
+    box.appendChild(el("p", { "class": "action" }, [x.action]));
+    box.appendChild(el("p", {}, [X.MESSAGES[lang].why + ":"]));
+    box.appendChild(el("ol", {}, x.reasons.map(function (r) { return el("li", {}, [r]); })));
+    var table = el("table", {}, x.details.map(function (row) {
+      return el("tr", {}, [el("td", {}, [row[0]]), el("td", {}, [row[1]])]);
+    }));
+    box.appendChild(el("details", {}, [el("summary", {}, [X.MESSAGES[lang].details]), table]));
+    box.appendChild(el("p", {}, [
+      X.MESSAGES[lang].footer + " ",
+      el("a", { href: x.guide_url, rel: "noopener" }, [X.MESSAGES[lang].guide])
+    ]));
+    $("copied").hidden = true;
+    $("pr-result").hidden = false;
+  }
+
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); applyLanguage(); });
+  });
+  ["closed", "caught", "escaped", "files", "lines", "cvss"].forEach(function (id) {
+    $(id).addEventListener("input", update);
+  });
+  $("form").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  $("copy").addEventListener("click", function () {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(lastMarkdown).then(function () { $("copied").hidden = false; });
+  });
+
+  applyLanguage();
+})();
