@@ -4,16 +4,25 @@ Participant 01 is a small education-technology organization that runs about 20 A
 
 ## Channel table
 
-[`channels_2026-12-06.csv`](channels_2026-12-06.csv): pull requests closed between 31 August and 29 November 2026 (90 days, with the last 7 days held back so that recent pull requests have time to show an escape). Method as in [docs/RISK-ENGINE.md](../../../docs/RISK-ENGINE.md): Jeffreys prior Beta(0.5, 0.5), 95% upper bound for PD escape, no rating below 30 merged pull requests. Expected loss is not published because it depends on the participant's own exposure and severity classification.
+[`channels_2026-12-06_rev1.csv`](channels_2026-12-06_rev1.csv) is the current table: pull requests closed between 31 August and 29 November 2026 (90 days, with the last 7 days held back so that recent pull requests have time to show an escape). Method as in [docs/RISK-ENGINE.md](../../../docs/RISK-ENGINE.md): Jeffreys prior Beta(0.5, 0.5), 95% upper bound for PD escape, a channel is rated only from 30 closed pull requests. Expected loss is not published because it depends on the participant's own exposure and severity classification.
 
 An escape is a merged pull request that a later fix or revert pull request referenced by number within 30 days. This participant had not yet adopted the `Agent:` and `Cause:` lines in this window, so channels were assigned from branch prefixes and escapes were found only through references in fix titles and descriptions.
 
-| Channel | Role | Closed | Merged | Caught | Escaped | PD defect | PD escape (95% upper) | Rating |
-|---|---|---|---|---|---|---|---|---|
-| C01 | development session | 139 | 126 | 13 | 2 | 11.1% | 4.3% | B |
-| C02 | content writer | 91 | 61 | 30 | 0 | 33.2% | 3.1% | B |
-| C03-C09 | seven smaller channels | 50 | 47 | 3 | 0 | | | NR |
-| All | portfolio | 280 | 234 | 46 | 2 | 17.3% | 2.3% | |
+| Channel | Role | Closed | Merged | Caught | Escaped | PD defect | PD fail | PD escape (95% upper) | Rated |
+|---|---|---|---|---|---|---|---|---|---|
+| C01 | development session | 139 | 126 | 13 | 1 | 9.6% | 10.4% | 3.1% | yes |
+| C02 | content writer | 91 | 61 | 30 | 0 | 33.2% | 33.2% | 3.1% | yes |
+| C03-C09 | seven smaller channels | 50 | 47 | 3 | 0 | | | | no (NR) |
+| All | portfolio | 280 | 234 | 46 | 1 | 16.6% | 16.9% | 1.7% | |
+
+### Revision 1 (6 December 2026)
+
+The first release, [`channels_2026-12-06.csv`](channels_2026-12-06.csv), is kept unchanged as the record of what was published. Kefil's integrity tests (`tests/test_data_integrity.py`) found that three of its values do not reproduce from its own counts, and revision 1 corrects them:
+
+- The PD defect column of the first release counted caught plus escaped pull requests, which is PD fail in Kefil's terms. Revision 1 reports PD defect (caught only) and PD fail separately. This changes C01 from 11.1% to 9.6% and the portfolio from 17.3% to 16.6%.
+- The portfolio PD escape upper bound of the first release (2.3%) did not follow from the published counts; revision 1 computes it from them.
+- One of the two C01 escapes was a false match (the fix referred to the earlier pull request as a dependency, not as the cause), as noted on 6 December. Revision 1 counts one escape for C01 and for the portfolio.
+- The first release showed a letter grade for C01 and C02 taken from the participant's own grading scale. Kefil does not define channel letter grades (ratings apply to pull requests through expected loss), so revision 1 reports only whether a channel is rated, from 30 closed pull requests.
 
 ## Agent inventory and lifecycle (scan of 6 December 2026)
 
@@ -32,7 +41,7 @@ Decisions taken by the accountable human on the eight silent agents: three revie
 
 ## What these numbers do and do not show
 
-- Correction (6 December 2026): on review, one of the two escapes counted for C01 is a false match. The fix pull request referred to the earlier pull request as a dependency, not as the cause of the problem. The fault it fixed began before the window and was live for about three months. The table above is left as published; the corrected count and a rule that ignores dependency references will appear in the next baseline.
+- The false C01 escape is removed in revision 1. The fault that fix addressed began before the window and was live for about three months. A rule that ignores dependency references will be part of the collector.
 - The escape rate is a lower bound. Four of the six escapes the organization knew about left no reference that a pull-request scan can find. The `Cause:` line closes this gap from now on.
 - PD defect counts every pull request closed without merging, including duplicates and superseded work, so it overstates defects.
 - One organization is a case study, not a benchmark.
