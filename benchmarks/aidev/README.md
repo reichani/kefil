@@ -48,3 +48,7 @@ Files: `agent_summary_2026Q1.csv` (the table above) and `channels_2026Q1_anonymi
 - Measure escapes with full repository history (including human reverts and fixes) for a small set of consenting projects.
 - Repeat the precision check on a larger, pre-registered sample.
 - Test whether priors derived from this data predict small-channel outcomes better than the Jeffreys prior, before considering them as an alternative default.
+
+## License of the outputs
+
+The CSV files in this folder are derived from the AIDev dataset and are licensed CC BY 4.0, like their source. Please cite: Li et al., *AIDev: Studying AI Coding Agents on GitHub*, MSR 2026, arXiv:2602.09185. The code in this folder (`aidev_pd.py`) is licensed under the repository's Apache License 2.0.
