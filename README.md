@@ -99,6 +99,51 @@ To report a vulnerability, or content that should not be in this repository, see
 | Synthetic demo data (`examples/`) | CC BY 4.0 | Invented for demonstration; free to reuse with attribution. |
 | Governance playbook (planned) | CC BY 4.0 | So small organizations can adapt and share it freely, with attribution. |
 
+## For developers
+
+Kefil needs Python 3.10 or later and nothing else: the engine uses the standard library only. Node.js is optional and only needed to run the test that checks the browser calculator against the Python engine.
+
+```sh
+git clone https://github.com/reichani/kefil.git
+cd kefil
+python -m unittest discover -s tests -v
+```
+
+Use the engine from your own code by putting `src/` on the Python path (`PYTHONPATH=src`):
+
+<!-- README-EXAMPLE-START -->
+```python
+from risk_engine import ChannelHistory, PullRequestChange, rate_channel, evaluate_pr
+from plain_language import explain, render_comment
+
+# One agent over a period: 139 closed pull requests, 13 caught in review, 2 escaped.
+history = ChannelHistory(closed=139, caught=13, escaped=2)
+
+channel = rate_channel(history)
+print(channel.rated, round(channel.pd_fail.upper95, 3))   # True 0.157
+
+change = PullRequestChange(files=["src/app.py", "tests/test_app.py"], lines_changed=80)
+result = evaluate_pr(history, change)
+print(result.decision, result.rating)                      # LIGHT_REVIEW AA
+
+print(explain(history, change, "en")["title"])              # A light review is enough
+comment = render_comment(history, change, langs=("en",))   # Markdown for a pull-request comment
+```
+<!-- README-EXAMPLE-END -->
+
+Where things are:
+
+| Path | What it is |
+|---|---|
+| `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
+| `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
+| `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |
+| `examples/demo/` | Synthetic demo data and the comments generated from it. |
+| `scripts/` | Regenerate derived files: `make_golden.py` (engine fixture), `make_manifest.py` (data checksums), `make_demo.py` (demo and calculator examples). Run the one that matches your change; the tests say when one is needed. |
+| `tests/` | Golden outputs, data integrity, browser parity, demo and plain-language tests. |
+
+To open the calculator locally, serve the `docs/` folder (for example `python -m http.server -d docs`) and visit `http://localhost:8000`.
+
 ## Contributing
 
 Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md). Every commit must carry a `Signed-off-by` line (Developer Certificate of Origin).
