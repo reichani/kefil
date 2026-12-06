@@ -1,2 +1,79 @@
-# kefil
-Kefil: credit-risk ratings for the AI agents small teams depend on. Estimates each agent's probability of failure (PD) and expected loss from its pull-request history. Open source, zero cost, runs in GitHub Actions.
+# Kefil
+
+Credit-risk ratings for the AI agents small teams depend on.
+
+*Kefil* is Turkish for a guarantor, the person who stands surety for a loan. The idea behind this project is simple: every AI agent that does work in your organization should have a kefil, a named human who answers for what the agent ships. Kefil gives that person a number to stand behind.
+
+## What it does
+
+Kefil rates AI agents that have write access to something your organization depends on: a repository, a shared drive, an inbox. Pull-request history is the first data source it reads, because it is already structured and auditable.
+
+For each agent (or agent channel), Kefil estimates:
+
+- **PD (probability of default):** how often the agent's work fails, and how often a failure slips past review into the main branch.
+- **EL (expected loss):** PD weighted by how much damage the agent could do (its exposure) and how bad a failure in its area would be (its severity).
+- **A rating** per agent, only when there is enough history to support one.
+
+It also flags agents that are expected to run but leave no trace, so a silent agent is not mistaken for a safe one.
+
+Kefil runs as a scheduled GitHub Actions workflow and writes its findings to an issue assigned to the accountable human. It needs no paid service and no external server.
+
+## Who it is for
+
+Small organizations that already let AI agents act on their behalf: solo founders, nonprofits, clinics, small studios and co-ops. Some of these agents open pull requests; many more read and send email, edit documents or update records. These teams usually have no risk function and no budget for an audit, but they carry the same accountability as a larger organization when an agent's change reaches users.
+
+## How it works
+
+Kefil borrows the vocabulary of credit risk, where these questions have well-tested answers.
+
+| Credit risk | Kefil |
+|---|---|
+| Borrower | An agent or agent channel |
+| Exposure at default (EAD) | Exposure class of what the agent can touch (M1 to M5) |
+| Loss given default (LGD) | Risk class of the area it works in (R1 to R4) |
+| Default | A defect in the agent's work |
+| Probability of default (PD) | Defect rate and escape rate, estimated from pull-request history |
+| Expected loss (EL) | PD × LGD × EAD |
+
+Two rates are estimated per channel:
+
+- **PD defect:** the share of the agent's closed pull requests that were caught as defective (closed without merging, or sent back) before reaching the main branch.
+- **PD escape:** the share of merged pull requests that later needed a fix. This is the rate that matters most, because these failures reached users.
+
+Small organizations have little data, and a channel with zero observed escapes is not proof of zero risk. Kefil therefore uses the low-default-portfolio approach from credit risk:
+
+- Rates are estimated with a Jeffreys prior, Beta(0.5, 0.5).
+- EL uses the 95% upper bound of PD escape, not the point estimate.
+- A channel with fewer than 30 closed pull requests in the window is reported but not rated (NR).
+
+EL = PD escape (95% upper bound) × mean(LGD × EAD).
+
+## What Kefil needs from your repository
+
+- Pull-request history, read through the GitHub API.
+- An `Agent: <name>` line in each agent-authored pull request, so work can be attributed to the right channel.
+- A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted.
+- A short registry file listing your agents with their exposure class, risk class and expected run frequency.
+
+## Status
+
+Kefil has been running as a prototype inside one small organization since December 2026, where it reads several months of agent pull-request history every week. This repository is the open, organization-independent version and is being built in the open.
+
+Planned next steps:
+
+1. A test kit a small organization can run in an afternoon on an agent connected to its inbox or shared drive, starting with instructions hidden in emails and documents. Results feed the same PD and rating method.
+2. The calculation and the weekly workflow, packaged so any repository can adopt them.
+3. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
+4. External validation of the PD method on public datasets of agent-authored pull requests.
+
+## Data boundary
+
+Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
+## Maintainer
+
+Reyhan Açar
