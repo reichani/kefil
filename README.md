@@ -59,12 +59,16 @@ EL = PD escape (95% upper bound) × mean(LGD × EAD).
 
 Kefil has been running as a prototype inside one small organization since December 2026, where it reads several months of agent pull-request history every week. This repository is the open, organization-independent version and is being built in the open.
 
-Planned next steps:
+Available now:
+
+- The risk engine (`src/risk_engine.py`), specified formula by formula in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md), with scenario tests that run on every pull request.
+- External validation of the PD method on the public AIDev dataset of agent-authored pull requests: [benchmarks/aidev](benchmarks/aidev/README.md).
+
+Next:
 
 1. A test kit a small organization can run in an afternoon on an agent connected to its inbox or shared drive, starting with instructions hidden in emails and documents. Results feed the same PD and rating method.
-2. The calculation and the weekly workflow, packaged so any repository can adopt them.
+2. A GitHub Action that collects history, rates each agent pull request and comments on it, in advisory mode first.
 3. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
-4. External validation of the PD method on public datasets of agent-authored pull requests.
 
 ## Data boundary
 
@@ -72,7 +76,7 @@ Kefil is designed so that measuring an agent never requires publishing what the 
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Code: Apache License 2.0, see [LICENSE](LICENSE). Outputs derived from the AIDev dataset in `benchmarks/aidev/`: CC BY 4.0.
 
 ## Maintainer
 
