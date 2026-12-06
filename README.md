@@ -2,11 +2,13 @@
 
 Credit-risk ratings for the AI agents small teams depend on.
 
-*Kefil* is Turkish for the guarantor who stands behind a loan. The idea behind this project is simple: every AI agent that does work in your organization should have a kefil, a named human who answers for what the agent ships. Kefil gives that person a number to stand behind.
+*Kefil* is Turkish for a guarantor, the person who stands surety for a loan. The idea behind this project is simple: every AI agent that does work in your organization should have a kefil, a named human who answers for what the agent ships. Kefil gives that person a number to stand behind.
 
 ## What it does
 
-Kefil estimates, for each AI agent (or agent channel) that opens pull requests in your repositories:
+Kefil rates AI agents that have write access to something your organization depends on: a repository, a shared drive, an inbox. Pull-request history is the first data source it reads, because it is already structured and auditable.
+
+For each agent (or agent channel), Kefil estimates:
 
 - **PD (probability of default):** how often the agent's work fails, and how often a failure slips past review into the main branch.
 - **EL (expected loss):** PD weighted by how much damage the agent could do (its exposure) and how bad a failure in its area would be (its severity).
@@ -18,7 +20,7 @@ Kefil runs as a scheduled GitHub Actions workflow and writes its findings to an 
 
 ## Who it is for
 
-Small organizations that already let AI agents open pull requests: solo founders, nonprofits, small studios and co-ops. These teams usually have no risk function and no budget for an audit, but they carry the same accountability as a larger organization when an agent's change reaches users.
+Small organizations that already let AI agents act on their behalf: solo founders, nonprofits, clinics, small studios and co-ops. Some of these agents open pull requests; many more read and send email, edit documents or update records. These teams usually have no risk function and no budget for an audit, but they carry the same accountability as a larger organization when an agent's change reaches users.
 
 ## How it works
 
@@ -59,10 +61,10 @@ Kefil has been running as a prototype inside one small organization since Decemb
 
 Planned next steps:
 
-1. The calculation and the weekly workflow, packaged so any repository can adopt them.
-2. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
-3. External validation of the PD method on public datasets of agent-authored pull requests.
-4. A test kit a small organization can run on an agent connected to its inbox or shared drive, starting with injected instructions hidden in emails and documents.
+1. A test kit a small organization can run in an afternoon on an agent connected to its inbox or shared drive, starting with instructions hidden in emails and documents. Results feed the same PD and rating method.
+2. The calculation and the weekly workflow, packaged so any repository can adopt them.
+3. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
+4. External validation of the PD method on public datasets of agent-authored pull requests.
 
 ## Data boundary
 
