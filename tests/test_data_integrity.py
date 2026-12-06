@@ -34,6 +34,7 @@ MANIFEST = os.path.join(ROOT, "data", "SHA256SUMS")
 AIDEV_CHANNELS = "benchmarks/aidev/channels_2026Q1_anonymized.csv"
 AIDEV_SUMMARY = "benchmarks/aidev/agent_summary_2026Q1.csv"
 P01_CHANNELS = "data/participants/p01/channels_2026-12-06.csv"
+P01_REV1 = "data/participants/p01/channels_2026-12-06_rev1.csv"
 
 # Published values are rounded to 4 decimals. Allow half a unit in the last
 # place plus a little for round-half-even versus round-half-up.
@@ -42,16 +43,18 @@ ROUNDED = 0.5e-4 + 1e-9
 MEDIAN_TOL = 2e-4
 
 # (file, channel, column) -> reason. Keep in step with the table's README.
+# The original p01 file is kept unchanged as the record of what was published;
+# channels_2026-12-06_rev1.csv corrects it and must reproduce exactly.
 KNOWN_DISCREPANCIES = {
     (P01_CHANNELS, "C01", "pd_defect_mean"):
         "published 0.1107 corresponds to 15 caught of 139; the caught column says 13 "
-        "(0.0964). To be corrected in the next p01 baseline.",
+        "(0.0964): the source counted (caught + escaped), i.e. PD fail. Corrected in rev1.",
     (P01_CHANNELS, "ALL", "pd_defect_mean"):
         "published 0.1726 corresponds to 48 caught of 280; the caught column says 46 "
-        "(0.1655). Follows from the C01 discrepancy. To be corrected in the next p01 baseline.",
+        "(0.1655): same cause as C01 (PD fail). Corrected in rev1.",
     (P01_CHANNELS, "ALL", "pd_escape_up95"):
         "published 0.0232 corresponds to 2 escaped of about 237 merged; the merged column "
-        "says 234 (0.0235). To be corrected in the next p01 baseline.",
+        "says 234 (0.0235). Not reproducible from the published counts. Corrected in rev1.",
 }
 
 
@@ -138,23 +141,43 @@ class TestConsistency(unittest.TestCase):
                 median = statistics.median(float(r[src]) for r in rows if r[src] != "")
                 self.check(AIDEV_SUMMARY, agent, col, s[col], median, tol=MEDIAN_TOL)
 
-    def test_participant_01(self):
-        rows = _rows(P01_CHANNELS)
+    def _check_p01(self, rel_path):
+        rows = _rows(rel_path)
         channels = [r for r in rows if r["channel"] != "ALL"]
         for r in rows:
             c, m, k, e = (int(r[x]) for x in ("closed", "merged", "caught", "escaped"))
             ch = r["channel"]
-            self.assertEqual(c - k, m, f"{P01_CHANNELS} {ch}: merged != closed - caught")
-            self.check(P01_CHANNELS, ch, "pd_defect_mean", r["pd_defect_mean"], jeffreys(k, c).mean)
+            self.assertEqual(c - k, m, f"{rel_path} {ch}: merged != closed - caught")
+            self.check(rel_path, ch, "pd_defect_mean", r["pd_defect_mean"], jeffreys(k, c).mean)
+            if "pd_fail_mean" in r:
+                self.check(rel_path, ch, "pd_fail_mean", r["pd_fail_mean"], jeffreys(k + e, c).mean)
             est = jeffreys(e, m) if m else None
-            self.check(P01_CHANNELS, ch, "pd_escape_mean", r["pd_escape_mean"], est and est.mean)
-            self.check(P01_CHANNELS, ch, "pd_escape_up95", r["pd_escape_up95"], est and est.upper95)
-            if ch != "ALL" and c < MIN_RATED:
-                self.assertEqual(r["rating"], "NR", f"{P01_CHANNELS} {ch}: below {MIN_RATED} must be NR")
+            self.check(rel_path, ch, "pd_escape_mean", r["pd_escape_mean"], est and est.mean)
+            self.check(rel_path, ch, "pd_escape_up95", r["pd_escape_up95"], est and est.upper95)
+            if ch != "ALL" and "rated" in r:
+                self.assertEqual(r["rated"], str(c >= MIN_RATED), f"{rel_path} {ch}: rated")
+            if ch != "ALL" and "rating" in r and c < MIN_RATED:
+                self.assertEqual(r["rating"], "NR", f"{rel_path} {ch}: below {MIN_RATED} must be NR")
         total = next(r for r in rows if r["channel"] == "ALL")
         for col in ("closed", "merged", "caught", "escaped"):
             self.assertEqual(int(total[col]), sum(int(r[col]) for r in channels),
-                             f"{P01_CHANNELS} ALL {col} is not the sum of the channels")
+                             f"{rel_path} ALL {col} is not the sum of the channels")
+
+    def test_participant_01(self):
+        self._check_p01(P01_CHANNELS)
+
+    def test_participant_01_rev1_reproduces_exactly(self):
+        self._check_p01(P01_REV1)
+        self.assertFalse([k for k in KNOWN_DISCREPANCIES if k[0] == P01_REV1],
+                         "rev1 must not carry known discrepancies")
+
+    def test_participant_counts_are_never_changed_by_kefil(self):
+        # Counts belong to the participant, who produces and approves them.
+        # A revision may recompute rates; it may not change a count.
+        keys = ("channel", "role", "window_start", "window_end", "closed", "merged", "caught", "escaped")
+        approved = [{k: r[k] for k in keys} for r in _rows(P01_CHANNELS)]
+        revised = [{k: r[k] for k in keys} for r in _rows(P01_REV1)]
+        self.assertEqual(approved, revised)
 
     def test_known_discrepancies_are_current(self):
         for t in (self.test_aidev_channels, self.test_aidev_summary, self.test_participant_01):
