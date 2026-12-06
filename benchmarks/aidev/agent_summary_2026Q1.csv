@@ -1,0 +1,8 @@
+agent,rated_channels,closed,merged,caught,escaped_strict,escaped_broad,median_pd_defect,median_pd_escape_broad,median_pd_escape_broad_up95
+Claude_Code,726,80619,64934,15685,70,1798,0.1241,0.0227,0.0615
+Copilot,227,24025,17165,6860,9,127,0.25,0.0135,0.0516
+Cursor,39,3399,2536,863,1,10,0.2536,0.0139,0.0444
+Devin,13,2645,1793,852,4,58,0.3361,0.0543,0.1048
+Google_Jules,8,525,272,253,0,0,0.4725,0.0179,0.0681
+OpenAI_Codex,113,9650,7074,2576,6,53,0.1154,0.0147,0.0516
+ALL,1126,120863,93774,27089,90,2046,0.1521,0.0172,0.0578
