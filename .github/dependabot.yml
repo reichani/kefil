@@ -1,0 +1,16 @@
+# Kefil uses the Python standard library only, so the only third-party code
+# that runs in this repository is GitHub Actions. Dependabot keeps their
+# pinned commit SHAs current. Its pull requests change .github/workflows/,
+# an R4 path in Kefil's own rules: they are reviewed and merged by a human.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

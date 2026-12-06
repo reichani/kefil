@@ -1,0 +1,13 @@
+# Every change to this repository is reviewed by the maintainer.
+# The explicit lines below mark the paths where a change alters what Kefil
+# computes, what runs in CI, or what data is published.
+*                       @reichani
+
+/.github/               @reichani
+/src/                   @reichani
+/tests/                 @reichani
+/docs/RISK-ENGINE.md    @reichani
+/docs/DATA-BOUNDARY.md  @reichani
+/data/                  @reichani
+/benchmarks/            @reichani
+/SECURITY.md            @reichani
