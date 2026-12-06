@@ -70,6 +70,11 @@ Next:
 2. A GitHub Action that collects history, rates each agent pull request and comments on it, in advisory mode first.
 3. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
 4. A governance playbook for small teams: how to choose human-review thresholds, register agents and act on a rating, without a consultant or a risk department.
+5. A seeded-defect gate test. Now and then a deliberately flawed change is submitted on purpose, and Kefil records whether the review gate caught it. A gate that never rejects anything may be rubber-stamping, and with rare defects the observed rates cannot tell the two apart. Seeding gives a known denominator: seed ten flawed changes, see seven caught, and the gate's detection rate is measured rather than assumed. Suggested by a reader of the first public write-up.
+
+## Try it
+
+Kefil is early, and the most useful thing right now is to run it with a few real teams. If you want to try it on your own agents but are not sure where to start, or have no one technical to set it up, open an issue with the [Try Kefil](https://github.com/reichani/kefil/issues/new?template=try-kefil.md) template or message the maintainer on [LinkedIn](https://www.linkedin.com/in/reichanimpram). You do not need to share code or pull-request contents to start a conversation.
 
 ## Data boundary
 
