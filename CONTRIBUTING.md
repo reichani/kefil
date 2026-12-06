@@ -7,6 +7,8 @@ Thank you for considering a contribution. Kefil is meant to be useful to small t
 - Read [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md). Nothing that it excludes may enter this repository, including in issues and unmerged pull requests.
 - If you change how a number is computed, update [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md) and the tests in the same pull request. The specification and the code must never disagree.
 - Kefil never recommends merging without a human. Changes that add an automatic-merge decision will not be accepted.
+- If you intend to change what the engine computes, regenerate the golden outputs with `python scripts/make_golden.py` and explain the diff of `tests/golden/engine_outputs.json` in the pull request. `tests/test_golden.py` fails on any unexplained change to a constant or an output.
+- If you add or change a published table (a CSV under `data/` or `benchmarks/`), regenerate the checksums with `python scripts/make_manifest.py`. Every published rate must reproduce from its counts (`tests/test_data_integrity.py`); a known, already-published discrepancy is listed in that test with its reason, never fixed silently.
 
 ## How to contribute
 
