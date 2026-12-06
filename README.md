@@ -8,15 +8,13 @@ Credit-risk ratings for the AI agents small teams depend on.
 
 Kefil rates AI agents that have write access to something your organization depends on: a repository, a shared drive, an inbox. Pull-request history is the first data source it reads, because it is already structured and auditable.
 
-For each agent (or agent channel), Kefil estimates:
+For each agent channel, Kefil estimates:
 
-- **PD (probability of default):** how often the agent's work fails, and how often a failure slips past review into the main branch.
-- **EL (expected loss):** PD weighted by how much damage the agent could do (its exposure) and how bad a failure in its area would be (its severity).
-- **A rating** per agent, only when there is enough history to support one.
+- **PD (probability of default):** how often the agent's work is defective, and how often a defect slips past review into the main branch.
+- **EL (expected loss)** for each pull request the agent opens: PD weighted by how much the change touches (its exposure) and how bad a failure in that area would be (its severity).
+- **A rating and a review decision** for that pull request. A channel itself is either rated or not rated (NR): it needs at least 30 closed units of work before its pull requests get a rating.
 
-It also flags agents that are expected to run but leave no trace, so a silent agent is not mistaken for a safe one.
-
-Kefil runs as a scheduled GitHub Actions workflow and writes its findings to an issue assigned to the accountable human. It needs no paid service and no external server.
+Today Kefil is a Python engine with no dependencies, a browser calculator and a plain-language pull-request comment. Running it automatically in a repository as a GitHub Action is the next step (see Status). Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no external server.
 
 ## Who it is for
 
@@ -42,8 +40,8 @@ Kefil works in two layers.
 | Input | Definition |
 |---|---|
 | Closed | Units of work that reached an outcome in the window: merged and closed-without-merging pull requests (or, outside a repository, drafts approved and rejected) |
-| Caught | Closed units stopped before they took effect: closed without merging, or sent back as defective in review |
-| Escaped | Units that took effect and later needed a fix or a revert, linked to their cause with a `Cause: #NNN` line |
+| Caught | Closed units that never took effect: pull requests closed without merging (outside a repository, rejected drafts). A unit sent back in review and merged later counts as merged, not caught |
+| Escaped | Merged units that later needed a fix or a revert, linked to their cause with a `Cause: #NNN` line |
 
 From these, with `merged = closed − caught`:
 

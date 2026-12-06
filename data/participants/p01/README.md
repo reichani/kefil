@@ -13,14 +13,14 @@ An escape is a merged pull request that a later fix or revert pull request refer
 | C01 | development session | 139 | 126 | 13 | 2 | 9.6% | 11.1% | 4.3% | yes |
 | C02 | content writer | 91 | 61 | 30 | 0 | 33.2% | 33.2% | 3.1% | yes |
 | C03-C09 | seven smaller channels | 50 | 47 | 3 | 0 | | | | no (NR) |
-| All | portfolio | 280 | 234 | 46 | 2 | 16.6% | 17.3% | 2.4% | |
+| All | portfolio | 280 | 234 | 46 | 2 | 16.6% | 17.3% | 2.35% | |
 
 ### Revision 1 (6 December 2026)
 
 The first release, [`channels_2026-12-06.csv`](channels_2026-12-06.csv), is kept unchanged as the record of what was published. Kefil's integrity tests (`tests/test_data_integrity.py`) found that three of its values do not reproduce from its own counts. Revision 1 keeps every count exactly as the participant approved it and only recomputes the rates from those counts with Kefil's method. Counts are the participant's to produce and approve; Kefil does not change them.
 
 - The PD defect column of the first release counted caught plus escaped pull requests, which is PD fail in Kefil's terms. Revision 1 reports PD defect (caught only) and PD fail separately. PD defect for C01 is 9.6% (first release 11.1%, which was PD fail) and for the portfolio 16.6% (first release 17.3%).
-- The portfolio PD escape upper bound of the first release (2.3%) did not follow from the published counts; revision 1 computes it from them (2.4%).
+- The portfolio PD escape upper bound of the first release (0.0232) did not follow from the published counts; revision 1 computes it from them (0.0235). Both round to 2.3% at one decimal, so the table shows two decimals for this value.
 - One of the two C01 escapes is a false match (the fix referred to the earlier pull request as a dependency, not as the cause), as noted on 6 December. Revision 1 still counts two, as approved; the corrected count comes with the participant's next table.
 - The first release showed a letter grade for C01 and C02 taken from the participant's own grading scale. Kefil does not define channel letter grades (ratings apply to pull requests through expected loss), so revision 1 reports only whether a channel is rated, from 30 closed pull requests.
 
