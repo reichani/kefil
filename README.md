@@ -80,6 +80,10 @@ Kefil is early, and the most useful thing right now is to run it with a few real
 
 Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain.
 
+## Security
+
+To report a vulnerability, or content that should not be in this repository, see [SECURITY.md](SECURITY.md). Please do not use a public issue.
+
 ## License
 
 | Component | License | Why |
