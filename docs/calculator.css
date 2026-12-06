@@ -116,3 +116,5 @@ input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--acc
 }
 .cta-links a.primary { background: var(--accent); color: var(--card); }
 .result { scroll-margin-top: 12px; }
+.advanced > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.advanced[open] > summary { margin-bottom: 8px; }

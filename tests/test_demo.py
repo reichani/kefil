@@ -80,7 +80,7 @@ class TestCalculatorPage(unittest.TestCase):
     def test_visitor_finds_what_it_is_and_what_to_do_next(self):
         with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:
             js = f.read()
-        for key in ("lead", "step1", "step2", "step3", "status", "cta_title", "cta_linkedin", "cta_issue", "cta_repo"):
+        for key in ("lead", "advanced", "step1", "step2", "step3", "status", "cta_title", "cta_linkedin", "cta_issue", "cta_repo"):
             with self.subTest(key=key):
                 self.assertIn(f'data-i18n="{key}"', self.html)
                 self.assertEqual(js.count(f"      {key}: "), 2, f"{key} must exist in both languages")
@@ -88,6 +88,9 @@ class TestCalculatorPage(unittest.TestCase):
                      "https://github.com/reichani/kefil/issues/new?template=try-kefil.md"):
             self.assertIn(link, self.html)
         self.assertIn("scrollIntoView", js)
+        self.assertIn('<details class="card advanced" id="advanced">', self.html)
+        self.assertNotIn("mid-December", js)
+        self.assertNotIn("Aralık ortasında", js)
 
     def test_examples_embedded_are_valid_json(self):
         with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:

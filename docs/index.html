@@ -46,9 +46,9 @@
     <div class="presets" id="presets"></div>
   </section>
 
-  <form id="form" class="grid" novalidate>
+  <form id="form" novalidate>
     <section class="card">
-      <h2><span class="step">1</span> <span data-i18n="history">Ajanın geçmişi</span></h2>
+      <h2 data-i18n="history">Ajanın geçmişi</h2>
       <p class="hint" data-i18n="history_hint">Son 90 gün gibi bir dönemde bu ajanın PR'ları.</p>
       <label for="closed"><span data-i18n="closed">Kapanan PR</span>
         <small data-i18n="closed_help">Birleşen ve birleşmeden kapatılan, hepsi</small></label>
@@ -65,8 +65,9 @@
       </details>
     </section>
 
-    <section class="card">
-      <h2><span class="step">2</span> <span data-i18n="change">Bir değişiklik</span> <span class="optional" data-i18n="optional">isteğe bağlı</span></h2>
+    </section>
+    <details class="card advanced" id="advanced">
+      <summary data-i18n="advanced">Gelişmiş: ajanın bir değişikliğini değerlendirin</summary>
       <p class="hint" data-i18n="change_hint">Ajanın açtığı bir PR'ı değerlendirmek için.</p>
       <label for="files"><span data-i18n="files">Değişen dosyalar</span>
         <small data-i18n="files_help">Her satıra bir dosya yolu, örneğin src/app.py</small></label>
@@ -77,7 +78,7 @@
       <label for="cvss"><span data-i18n="cvss">Yeni bağımlılığın CVSS puanı</span>
         <small data-i18n="cvss_help">Yeni bir paket eklendiyse ve bilinen bir açığı varsa; yoksa boş bırakın</small></label>
       <input id="cvss" name="cvss" type="number" min="0" max="10" step="0.1" inputmode="decimal">
-    </section>
+    </details>
   </form>
 
   <p class="error" id="error" role="alert" hidden></p>
