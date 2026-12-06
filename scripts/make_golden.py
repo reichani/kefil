@@ -48,6 +48,12 @@ CHANGES = [
     ("workflow_edit", [".github/workflows/deploy.yml"], 12, []),
     ("env_file", ["config/.env"], 3, []),
     ("secret_path", ["deploy/secrets.yaml"], 3, []),
+    ("codeowners_edit", [".github/CODEOWNERS"], 4, []),
+    ("dependabot_edit", [".github/dependabot.yml"], 6, []),
+    ("env_variant", ["config/.env.production"], 3, []),
+    ("other_ci_config", [".gitlab-ci.yml"], 20, []),
+    ("private_key", ["deploy/id_rsa"], 30, []),
+    ("disguised_workflow_path", ["src/../.github//workflows/x.yml"], 5, []),
 ]
 
 

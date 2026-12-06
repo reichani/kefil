@@ -57,6 +57,20 @@ class TestBuildingBlocks(unittest.TestCase):
         self.assertEqual(path_class(["src/app.py", "README.md"]), ("R2", 0.45))
         self.assertEqual(path_class(["README.md"]), ("R1", 0.20))
 
+    def test_r4_covers_repository_control_and_key_files(self):
+        for f in [".github/CODEOWNERS", "CODEOWNERS", ".github/dependabot.yml", ".gitlab-ci.yml",
+                  ".circleci/config.yml", "Jenkinsfile", ".env", ".env.local", "config/.env.production",
+                  "certs/server.pem", "deploy/id_rsa", ".npmrc", "web/.npmrc", ".pypirc"]:
+            with self.subTest(f=f):
+                self.assertEqual(path_class([f]), ("R4", 0.90))
+
+    def test_paths_are_normalized_before_matching(self):
+        for f in [".github//workflows/x.yml", "src/../.github/workflows/x.yml", "./.github/./workflows/x.yml",
+                  "/.env", ".github\\workflows\\x.yml", ".GitHub/Workflows/X.yml"]:
+            with self.subTest(f=f):
+                self.assertEqual(path_class([f]), ("R4", 0.90))
+        self.assertEqual(path_class(["docs/../README.md"]), ("R1", 0.20))
+
     def test_no_test_penalty_only_for_code(self):
         docs_only = exposure(PullRequestChange(["README.md"], 10))
         code_no_test = exposure(PullRequestChange(["src/a.py"], 10))

@@ -10,6 +10,7 @@ Two layers:
 from __future__ import annotations
 
 import fnmatch
+import posixpath
 import math
 from dataclasses import dataclass, field
 
@@ -44,7 +45,12 @@ DECISION_BY_RATING = {
 # Path risk classes -> LGD. First match wins; order from most to least severe.
 # R4 paths block agent changes outright (see evaluate_pr).
 DEFAULT_PATH_CLASSES = [
-    ("R4", 0.90, [".github/workflows/*", ".github/actions/*", "*.env", "*secret*", "*credential*"]),
+    ("R4", 0.90, [".github/workflows/*", ".github/actions/*", ".github/codeowners", "codeowners",
+                  "docs/codeowners", ".github/dependabot.yml", ".github/dependabot.yaml",
+                  ".gitlab-ci.yml", ".gitlab/*", ".circleci/*", "jenkinsfile", "*/jenkinsfile",
+                  "*.env", ".env.*", "*/.env.*", "*secret*", "*credential*",
+                  "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*/id_rsa*", "id_ed25519*", "*/id_ed25519*",
+                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc"]),
     ("R3", 0.70, ["auth/*", "*/auth/*", "payments/*", "*/payments/*", "billing/*", "*/billing/*",
                   "migrations/*", "*/migrations/*", "infra/*", "*/infra/*"]),
     ("R2", 0.45, ["src/*", "lib/*", "app/*", "api/*", "*/api/*", "package.json", "requirements*.txt",
@@ -194,9 +200,16 @@ def rate_channel(h: ChannelHistory) -> ChannelRating:
 # Pull-request layer
 # ---------------------------------------------------------------------------
 
+def _normalize(path: str) -> str:
+    """Repository-relative, lower-case path with "./", "..", repeated and back slashes resolved,
+    so that ".github//workflows/x.yml" or "src/../.env" cannot slip past a pattern."""
+    p = path.replace("\\", "/").lstrip("/")
+    p = posixpath.normpath(p) if p else p
+    return "" if p == "." else p.lower()
+
+
 def _match(path: str, patterns: list[str]) -> bool:
-    p = path[2:] if path.startswith("./") else path
-    p = p.lstrip("/").lower()
+    p = _normalize(path)
     return any(fnmatch.fnmatch(p, pat.lower()) for pat in patterns)
 
 

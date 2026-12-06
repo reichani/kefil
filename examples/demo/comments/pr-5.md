@@ -11,7 +11,7 @@ Bu değişikliği ajan yapmamalı. Bir kişi kendisi yapmalı ya da değişikli�
 
 Neden:
 
-1. Otomasyon akışlarına ya da gizli anahtarlara dokunuyor.
+1. Otomasyona, repo denetim dosyalarına ya da gizli anahtarlara dokunuyor.
 2. Bu ajanın bu dönemde 18 kapanan PR'ı var; derece için en az 30 gerekir.
 3. Kod değişiyor ama test eklenmemiş ya da değişmemiş.
 
@@ -38,7 +38,7 @@ An agent should not make this change. A person should make it, or take explicit 
 
 Why:
 
-1. It touches automation workflows or secrets.
+1. It touches automation, repository control or secrets.
 2. This agent has 18 closed pull requests in the period; a rating needs at least 30.
 3. Code changes, but no test was added or changed.
 

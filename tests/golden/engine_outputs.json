@@ -357,9 +357,35 @@
     [
      ".github/workflows/*",
      ".github/actions/*",
+     ".github/codeowners",
+     "codeowners",
+     "docs/codeowners",
+     ".github/dependabot.yml",
+     ".github/dependabot.yaml",
+     ".gitlab-ci.yml",
+     ".gitlab/*",
+     ".circleci/*",
+     "jenkinsfile",
+     "*/jenkinsfile",
      "*.env",
+     ".env.*",
+     "*/.env.*",
      "*secret*",
-     "*credential*"
+     "*credential*",
+     "*.pem",
+     "*.key",
+     "*.p12",
+     "*.pfx",
+     "id_rsa*",
+     "*/id_rsa*",
+     "id_ed25519*",
+     "*/id_ed25519*",
+     ".npmrc",
+     "*/.npmrc",
+     ".pypirc",
+     "*/.pypirc",
+     ".netrc",
+     "*/.netrc"
     ]
    ],
    [
@@ -703,6 +729,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "HUMAN_REVIEW_REQUIRED",
    "ead": 0.1428571657,
@@ -937,6 +1071,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "HUMAN_REVIEW_REQUIRED",
    "ead": 0.1428571657,
@@ -1156,6 +1398,114 @@
    "change": "secret_path",
    "decision": "BLOCK",
    "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
    "expected_loss": null,
    "history": [
     29,
@@ -1387,6 +1737,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0127818272,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0140071803,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0119691907,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0180080688,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0194264082,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0134457996,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -1589,6 +2047,114 @@
    "decision": "BLOCK",
    "ead": 0.2161867508,
    "expected_loss": 0.0504598786,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0538858028,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.059051663,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0504598786,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0759186637,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0818981185,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0566849867,
    "history": [
     30,
     3,
@@ -1819,6 +2385,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0194540928,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0213190947,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0182172504,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0274084945,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0295672239,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0204646666,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -2021,6 +2695,114 @@
    "decision": "BLOCK",
    "ead": 0.2161867508,
    "expected_loss": 0.0831055797,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0887479519,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0972559352,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0831055797,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.1250352702,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.1348832142,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0933581057,
    "history": [
     40,
     8,
@@ -2251,6 +3033,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0411351528,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0450786488,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0385198829,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0579545199,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0625190949,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0432719839,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -2453,6 +3343,114 @@
    "decision": "BLOCK",
    "ead": 0.2161867508,
    "expected_loss": 0.0036922965,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0039429814,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0043209825,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0036922965,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0055551901,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0059927243,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0041478058,
    "history": [
     100,
     0,
@@ -2683,6 +3681,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0326502819,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0357803604,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0305744588,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0460003497,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0496233983,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0343463528,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -2885,6 +3991,114 @@
    "decision": "BLOCK",
    "ead": 0.2161867508,
    "expected_loss": 0.0168054356,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0179464242,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0196668907,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0168054356,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0252843695,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0272758,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0188786798,
    "history": [
     200,
     10,
@@ -3115,6 +4329,114 @@
    ]
   },
   {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0007962423,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0008725755,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0007456192,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0011218103,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.0012101656,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0008376043,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -3317,6 +4639,114 @@
    "decision": "BLOCK",
    "ead": 0.2161867508,
    "expected_loss": 0.0571184229,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "codeowners_edit",
+   "decision": "BLOCK",
+   "ead": 0.2308645393,
+   "expected_loss": 0.0609964225,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "dependabot_edit",
+   "decision": "BLOCK",
+   "ead": 0.2529967869,
+   "expected_loss": 0.0668439552,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "env_variant",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0571184229,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "other_ci_config",
+   "decision": "BLOCK",
+   "ead": 0.3252605772,
+   "expected_loss": 0.0859366781,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "private_key",
+   "decision": "BLOCK",
+   "ead": 0.3508785322,
+   "expected_loss": 0.092705165,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "disguised_workflow_path",
+   "decision": "BLOCK",
+   "ead": 0.2428571657,
+   "expected_loss": 0.0641649789,
    "history": [
     1000,
     250,
