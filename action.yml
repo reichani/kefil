@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Kefil agent risk rating
+description: >-
+  Rates each AI-agent pull request from the agent's own pull-request history and
+  comments with a review decision. Advisory by default: it never merges anything.
+author: Reyhan Açar
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  github-token:
+    description: Token used to read pull requests and write the comment.
+    default: ${{ github.token }}
+  languages:
+    description: Comment languages, comma-separated (en, tr).
+    default: en
+  post-comment:
+    description: Create or update Kefil's comment on the pull request ("true" or "false").
+    default: "true"
+  fail-on:
+    description: Fail the check at this decision or above (never, block, strict). Keep "never" for the first four weeks.
+    default: never
+  days:
+    description: Lookback window in days.
+    default: "90"
+  hold-back:
+    description: Most recent days left out of the window so late fixes can surface.
+    default: "7"
+  agent-keys:
+    description: Comma-separated keywords of the agent line in pull-request descriptions.
+    default: Agent
+  cause-keys:
+    description: Comma-separated keywords of the cause line in fix pull requests.
+    default: Cause
+
+outputs:
+  decision:
+    description: LIGHT_REVIEW, STANDARD_REVIEW, STRICT_HUMAN_GATE, HUMAN_REVIEW_REQUIRED, BLOCK; SKIPPED for human pull requests; ERROR if GitHub could not be read in advisory mode.
+    value: ${{ steps.rate.outputs.decision }}
+  rating:
+    description: AAA to D, or NR when the agent's history is too short.
+    value: ${{ steps.rate.outputs.rating }}
+  agent:
+    description: The agent channel the pull request was attributed to.
+    value: ${{ steps.rate.outputs.agent }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the event
+      shell: bash
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if [ -z "$PR_NUMBER" ]; then
+          echo "::error::Kefil rates pull requests; run it on the pull_request event."
+          exit 1
+        fi
+    - name: Find Python 3.10 or later
+      id: python
+      shell: bash
+      run: |
+        if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "found=false" >> "$GITHUB_OUTPUT"
+        fi
+    # Only when the runner has no suitable Python. Note that setup-python puts its
+    # Python first on PATH for the rest of the job.
+    - if: steps.python.outputs.found != 'true'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Rate the pull request
+      id: rate
+      shell: bash
+      # Inputs reach the script only through environment variables, never through
+      # string interpolation in the command, so a crafted value cannot inject shell.
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        KEFIL_REPO: ${{ github.repository }}
+        KEFIL_PR: ${{ github.event.pull_request.number }}
+        KEFIL_LANG: ${{ inputs.languages }}
+        KEFIL_POST: ${{ inputs.post-comment }}
+        KEFIL_FAIL_ON: ${{ inputs.fail-on }}
+        KEFIL_DAYS: ${{ inputs.days }}
+        KEFIL_HOLD_BACK: ${{ inputs.hold-back }}
+        KEFIL_AGENT_KEYS: ${{ inputs.agent-keys }}
+        KEFIL_CAUSE_KEYS: ${{ inputs.cause-keys }}
+      run: |
+        args=(pr --repo "$KEFIL_REPO" --number "$KEFIL_PR" --lang "$KEFIL_LANG"
+              --fail-on "$KEFIL_FAIL_ON" --days "$KEFIL_DAYS" --hold-back "$KEFIL_HOLD_BACK"
+              --agent-keys "$KEFIL_AGENT_KEYS" --cause-keys "$KEFIL_CAUSE_KEYS")
+        if [ "$KEFIL_POST" = "true" ]; then args+=(--post); fi
+        # Advisory mode: if GitHub cannot be read, warn instead of failing the check.
+        if [ "$KEFIL_FAIL_ON" = "never" ]; then args+=(--soft-errors); fi
+        python3 "$GITHUB_ACTION_PATH/src/kefil_cli.py" "${args[@]}"

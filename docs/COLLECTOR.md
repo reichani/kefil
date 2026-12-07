@@ -1,0 +1,63 @@
+# Collector
+
+This document specifies how Kefil turns a repository's pull-request history into the counts the risk engine needs (`src/collector.py`). The engine itself is specified in [RISK-ENGINE.md](RISK-ENGINE.md). If the code and this document disagree, the code has a bug.
+
+## What it reads
+
+Closed pull requests of one GitHub repository, from the REST API (`GET /repos/{owner}/{repo}/pulls?state=closed`, newest update first). Reading stops at the first pull request last updated before the window starts; a pull request closed inside the window was necessarily updated inside it too. Pull requests closed after the window are read as well, because the fix for an earlier pull request usually comes later. A pull request that appears on two pages (the listing can shift while it is read) is counted once. One that is updated while the listing is being read moves to the first page and can be missed in that run; the next run counts it.
+
+The command `pr` also reads the pull request being rated and its changed files (`GET /pulls/{n}` and `GET /pulls/{n}/files`).
+
+Public repositories need no token. Private repositories, higher rate limits and posting comments need `GITHUB_TOKEN` (in GitHub Actions, the workflow's own token is enough).
+
+## Window
+
+Default: the last 90 days, holding back the most recent 7: `[now − 90 days, now − 7 days)`. A pull request belongs to the window if it was closed (merged or not) inside it. The held-back week lets fixes for the newest work surface before that work is counted as clean. Change with `--days` and `--hold-back`.
+
+## Attribution: which channel a pull request belongs to
+
+1. The first line of the description of the form `Agent: <name>`, outside fenced code blocks. Markdown emphasis is ignored, so `**Agent:** name` and ``Agent: `name` `` also count. The keyword is case-insensitive and can be changed or extended with `--agent-keys` (for example `Agent,Ajan`). An unfilled placeholder in angle brackets (`Agent: <name>`) is not a name.
+2. Otherwise a label `agent:<name>`.
+3. Otherwise the pull request is human work (or unattributed agent work). It is not rated and is reported as a separate count, so that missing agent lines are visible.
+
+Channel names are cleaned before use: lower case, only letters, digits and `. _ / -` (any other run of characters becomes `-`), at most 64 characters. The name comes from text the pull-request author controls, and Kefil prints it in a comment and a workflow output; cleaning means it can never mention a person or team, close a code span or break an output line.
+
+## Counts for one channel
+
+| Count | Rule |
+|---|---|
+| closed | Pull requests of the channel closed inside the window |
+| caught | Of those, the ones closed without merging. A pull request sent back in review and merged later is merged, not caught |
+| escaped | Of the merged ones, those named by a later **merged** pull request as its cause |
+
+A pull request names a cause with a line `Cause: #NNN` (several numbers allowed: `Cause: #12, #15`; keyword changeable with `--cause-keys`), or with the line `Reverts owner/repo#NNN` that GitHub writes into revert pull requests. A reference qualified with another repository (`other/lib#12`) is not a cause in this one. Lines inside fenced code blocks are ignored.
+
+A cause counts only if:
+
+- the fixing pull request is merged (a fix closed without merging is not evidence; such fixes among the pull requests read are reported as a separate count),
+- the named pull request is merged, and was merged no later than the fix,
+- the named pull request is not the fixing pull request itself.
+
+An escape belongs to the channel that introduced the defect, not to the channel that fixed it, and is counted once however many fixes name it. These rules keep the engine's invariants: `caught ≤ closed` and `escaped ≤ merged`.
+
+## Rating a pull request (`pr`)
+
+1. The pull request is attributed as above. Without an agent line or label Kefil does not rate it and writes nothing.
+2. The channel's history is counted over the window, leaving out the pull request being rated.
+3. Its changed files and lines (additions plus deletions) form the change. A renamed file counts once; when its old path is in a more severe class than its new one, the old path is used, so a rename cannot lower the severity.
+4. The engine evaluates the change; the plain-language comment is printed, written to the job summary in GitHub Actions and, with `--post`, posted on the pull request. Kefil edits its own earlier comment (found by a hidden marker) instead of adding a new one each time.
+
+`--fail-on` turns decisions into a failing exit code (`block`: BLOCK; `strict`: BLOCK or STRICT_HUMAN_GATE). The default is `never`: Kefil is advisory, and the first four weeks are meant to be advisory (RISK-ENGINE.md, Decisions).
+
+If the comment cannot be written (for example, pull requests from forks get a read-only token), Kefil prints a warning and the result stays in the job summary; the check does not fail because of it.
+
+If GitHub cannot be read at all (rate limit, outage, more than 10,000 closed pull requests in the window), the command exits with code 2. With `--soft-errors`, which the Action adds when `fail-on` is `never`, it prints a warning, writes `decision=ERROR` and exits 0, so an advisory check never blocks a pull request. Invalid options (an unknown language, a malformed repository name, a window shorter than its hold-back) always exit with code 2.
+
+## Not yet collected
+
+- Vulnerability scores of new dependencies (OSV.dev). Until then `new_dependency_cvss` is empty and the CVSS rule of the engine cannot trigger from the collector.
+- Fixes made without a `Cause:` line or a GitHub revert. Escapes are undercounted when teams do not link fixes; the share of fixes without a cause line is not measured yet.
+
+## Data boundary
+
+The collector reads titles, descriptions and file paths inside the environment where it runs (your machine or your repository's own workflow) and outputs only counts, rates, and the comment on your own pull request. Nothing is sent anywhere else. Only the aggregate table may be shared with this repository, as described in [DATA-BOUNDARY.md](DATA-BOUNDARY.md).

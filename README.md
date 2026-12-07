@@ -14,7 +14,7 @@ For each agent channel, Kefil estimates:
 - **EL (expected loss)** for each pull request the agent opens: PD weighted by how much the change touches (its exposure) and how bad a failure in that area would be (its severity).
 - **A rating and a review decision** for that pull request. A channel itself is either rated or not rated (NR): it needs at least 30 closed units of work before its pull requests get a rating.
 
-Today Kefil is a Python engine with no dependencies, a browser calculator and a plain-language pull-request comment. Running it automatically in a repository as a GitHub Action is the next step (see Status). Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no external server.
+Today Kefil is a Python engine with no dependencies, a collector that reads a repository's pull-request history, a GitHub Action that comments on each agent pull request, a browser calculator and a plain-language comment in English and Turkish. The Action is advisory: it comments but does not fail checks unless you ask it to. Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no external server.
 
 ## Who it is for
 
@@ -66,8 +66,8 @@ Kefil never merges anything. It tells a person how much care a change needs, and
 ## What Kefil needs from your repository
 
 - Pull-request history, read through the GitHub API.
-- An `Agent: <name>` line in each agent-authored pull request, so work can be attributed to the right channel.
-- A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted.
+- An `Agent: <name>` line in each agent-authored pull request (or a label `agent:<name>`), so work can be attributed to the right channel. Pull requests without one are treated as human work and not rated.
+- A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted. Revert pull requests made with GitHub's Revert button are linked automatically.
 - A short record of your agents: who owns each one, where it can write and how its work is checked. Until Kefil collects this itself, it is drawn up as an agent map with the team.
 
 ## Status
@@ -78,17 +78,53 @@ Available now:
 
 - The risk engine (`src/risk_engine.py`), specified formula by formula in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md), with scenario tests that run on every pull request.
 - External validation of the PD method on the public AIDev dataset of agent-authored pull requests: [benchmarks/aidev](benchmarks/aidev/README.md).
+- The collector and command line (`src/collector.py`, `src/kefil_cli.py`), specified in [docs/COLLECTOR.md](docs/COLLECTOR.md), and the GitHub Action (`action.yml`), advisory by default. Kefil rates its own pull requests with it.
 - A browser [calculator](https://reichani.github.io/kefil/) and the plain-language pull-request comment (`src/plain_language.py`) in English and Turkish, with a [guide](docs/GUIDE.md) for each decision. The browser engine is tested to give exactly the same results as the Python engine.
 
 Next:
 
 1. A test kit a small organization can run in an afternoon on an agent connected to its inbox or shared drive, starting with instructions hidden in emails and documents. Results feed the same PD and rating method.
-2. A GitHub Action that collects history, rates each agent pull request and comments on it, in advisory mode first.
-3. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
-4. A governance playbook for small teams: how to choose human-review thresholds, register agents and act on a rating, without a consultant or a risk department.
+2. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
+3. A governance playbook for small teams: how to choose human-review thresholds, register agents and act on a rating, without a consultant or a risk department.
+4. Vulnerability scores of new dependencies in the collector (OSV.dev), so the CVSS rule can trigger from the Action.
 5. A seeded-defect gate test. Now and then a deliberately flawed change is submitted on purpose, and Kefil records whether the review gate caught it. A gate that never rejects anything may be rubber-stamping, and with rare defects the observed rates cannot tell the two apart. Seeding gives a known denominator: seed ten flawed changes, see seven caught, and the gate's detection rate is measured rather than assumed. Suggested by a reader of the first public write-up.
 
-## Try it
+## Run it on your repository
+
+Three steps, about ten minutes. Kefil needs no package installation and talks to no server other than GitHub's own API.
+
+**1. Mark agent work.** Ask each agent (in its instructions, or in your pull-request template) to end its pull-request descriptions with a line naming it, and fix pull requests with a line naming the pull request they fix:
+
+```
+Agent: docs-helper
+Cause: #123
+```
+
+A label `agent:docs-helper` works too, and reverts made with GitHub's Revert button are linked automatically. Pull requests without an agent line are treated as human work and not rated. Lines inside code blocks and unfilled placeholders such as `Agent: <name>` are ignored, so a pull-request template can show the format safely.
+
+**2. See your agents' history** from any computer with Python 3.10 or later (`python3 --version`):
+
+```sh
+git clone https://github.com/reichani/kefil.git
+export GITHUB_TOKEN=...   # see below
+python3 kefil/src/kefil_cli.py channels --repo your-org/your-repo
+```
+
+Without a token GitHub allows 60 requests an hour, enough for a small public repository. For a private repository, or a busy one, create a token: a fine-grained token with read access to "Pull requests" on that repository, or a classic token (the `repo` scope for a private repository, none for a public one).
+
+This prints, for each agent channel over the last 90 days (the newest 7 left out so late fixes can surface), how many pull requests were closed, caught in review and escaped, with PD and whether the channel can be rated yet. To rate one pull request and see the comment Kefil would write:
+
+```sh
+python3 kefil/src/kefil_cli.py pr --repo your-org/your-repo --number 42
+```
+
+Add `--format json` or `--format csv` to `channels` for a table, `--agent-keys Agent,Ajan` if your agents write the line in another language, and `--help` for every option. `--input prs.json` reads the history from a JSON list of pull requests (GitHub API format) instead of the API; `--repo` is still required, and `pr` still reads the pull request being rated and its files from the API.
+
+**3. Comment on every agent pull request.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml` in your repository. From the next pull request on, Kefil comments with a review decision and keeps that one comment up to date as the pull request changes. It uses the workflow's own token, needs `pull-requests: write`, and does not fail checks (`fail-on: never`) until you choose `block` or `strict`; in that mode even a GitHub outage or rate limit only produces a warning. For pull requests from forks, which get a read-only token, the result is shown in the job summary instead of a comment. It uses the runner's Python 3.10 or later and installs Python 3.12 only if none is found (which then stays first on the job's PATH). If your organization allows only selected actions, add `reichani/kefil` to the allowed list. For production, pin `reichani/kefil@` to a full commit SHA.
+
+The exact counting rules are in [docs/COLLECTOR.md](docs/COLLECTOR.md).
+
+## Try it without a repository
 
 1. Open the [calculator](https://reichani.github.io/kefil/) (English and Turkish). Answer two questions about the AI tools your team uses, then enter one agent's counts for a lookback window (closed, caught before taking effect, escaped afterwards), optionally describe one of its pull requests, and read the result in plain language. It runs entirely in your browser and sends nothing anywhere. Three synthetic example agents are built in.
 2. See what Kefil would say on real-looking pull requests in the [synthetic demo](examples/demo/README.md): one comment for each of the five decisions.
@@ -154,6 +190,9 @@ Where things are:
 |---|---|
 | `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
+| `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
+| `src/kefil_cli.py` | Command line: `channels` (history per agent) and `pr` (rate one pull request, optionally post the comment). |
+| `action.yml`, `examples/workflows/kefil.yml` | The GitHub Action and the workflow to copy into your repository. `.github/workflows/kefil.yml` runs the Action on Kefil's own pull requests. |
 | `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |
 | `examples/demo/` | Synthetic demo data and the comments generated from it. |
 | `scripts/` | Regenerate derived files: `make_golden.py` (engine fixture), `make_manifest.py` (data checksums), `make_demo.py` (demo and calculator examples). Run the one that matches your change; the tests say when one is needed. |
