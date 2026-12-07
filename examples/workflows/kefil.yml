@@ -1,0 +1,29 @@
+# Copy this file to .github/workflows/kefil.yml in your repository.
+# Kefil then comments on every pull request opened by an AI agent.
+# It is advisory: it never merges and, with fail-on: never, never fails a check.
+name: kefil
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write     # to write Kefil's comment
+
+# One run per pull request at a time, so two quick edits cannot post two comments.
+concurrency:
+  group: kefil-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # For production, replace @main with a full commit SHA of reichani/kefil,
+      # so a change in Kefil cannot change what runs in your repository.
+      - uses: reichani/kefil@main
+        with:
+          languages: en          # en, tr or en,tr
+          fail-on: never         # never, block or strict

@@ -106,7 +106,8 @@ These are tests in `tests/test_risk_engine.py`. Run them with `python -m unittes
 
 ## Implementation notes
 
+- How the channel counts are collected from a repository is specified in [COLLECTOR.md](COLLECTOR.md).
 - Standard library only. The Beta quantile uses the continued-fraction incomplete beta function and bisection; it agrees with `scipy.stats.beta.ppf` to within 1e-14 on 300 random cases.
 - `tests/test_golden.py` locks every constant above and the engine's full output on a grid of 13 channel histories and 13 changes against `tests/golden/engine_outputs.json`. Changing a number therefore means changing this document, the fixture (`python scripts/make_golden.py`) and the code in the same reviewed pull request.
 - Published tables are checked against these formulas in `tests/test_data_integrity.py`, and their SHA-256 checksums are listed in `data/SHA256SUMS` (verify a copy with `sha256sum -c data/SHA256SUMS`).
-- Vulnerability scores for new dependencies come from OSV.dev (planned in the collector). This sends dependency names and versions, never source code, to an external service; see `docs/DATA-BOUNDARY.md`.
+- Vulnerability scores for new dependencies will come from OSV.dev; the collector does not query it yet ([COLLECTOR.md](COLLECTOR.md), Not yet collected). This sends dependency names and versions, never source code, to an external service; see `docs/DATA-BOUNDARY.md`.

@@ -1,0 +1,383 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Kefil collector: turns a repository's pull-request history into channel counts.
+
+The risk engine (risk_engine.py) needs, for each agent channel, three counts in a
+lookback window: closed, caught and escaped. This module computes them from pull
+requests, read either from the GitHub REST API or from a JSON file. The counting
+rules are specified in docs/COLLECTOR.md; if this module and that document
+disagree, this module has a bug.
+
+Only counts leave this module. Pull-request titles, bodies and diffs are read to
+attribute and link work, and are never written anywhere (docs/DATA-BOUNDARY.md).
+
+Standard library only.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+
+from risk_engine import ChannelHistory, DataQuality
+from trailers import HUMAN_VALUES
+
+DEFAULT_AGENT_KEYS = ("Agent", "Ajan")   # same defaults as src/trailers.py
+DEFAULT_CAUSE_KEYS = ("Cause", "Neden")
+AGENT_LABEL_PREFIX = "agent:"
+DEFAULT_DAYS = 90
+DEFAULT_HOLD_BACK = 7
+API = "https://api.github.com"
+MAX_PAGES = 100                # 100 pages x 100 pull requests = 10,000 closed PRs
+REVERT_RE = re.compile(r"\breverts\s+(?:([\w.-]+/[\w.-]+))?#(\d+)", re.I)
+REVERT_COMMIT_RE = re.compile(r"^[ \t]*This reverts commit [0-9a-f]{7,40}\b", re.M | re.I)
+REF_RE = re.compile(r"(?:\b([\w.-]+/[\w.-]+))?#(\d+)\b")
+FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
+NAME_MAX = 64
+
+
+# ---------------------------------------------------------------------------
+# Parsing: who wrote a pull request, and which earlier pull requests it fixes
+# ---------------------------------------------------------------------------
+
+def _key_pattern(keys) -> str:
+    return "|".join(re.escape(k) for k in keys)
+
+
+def _without_code_blocks(body: str) -> str:
+    """Fenced code blocks hold examples, not declarations; they are ignored."""
+    return FENCE_RE.sub("", body)
+
+
+def clean_name(raw: str) -> str | None:
+    """Channel name as Kefil uses and prints it: lower case, letters, digits and
+    `. _ / -` only, at most 64 characters. Anything else becomes `-`, so a name
+    can never close a code span, mention a person or team, or break an output
+    line. An unfilled template placeholder such as `<name>` is no name."""
+    name = raw.strip().strip("`*_ \t").strip()
+    if not name or (name.startswith("<") and name.endswith(">")):
+        return None
+    name = re.sub(r"[^a-z0-9._/-]+", "-", name.lower()).strip("-./_")
+    name = name[:NAME_MAX].rstrip("-./_")
+    return name or None
+
+
+def parse_author(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> tuple[str | None, bool]:
+    """(agent channel, declared human) of a pull request.
+
+    The first `Agent: <name>` line of its body outside code blocks, otherwise a
+    label `agent:<name>`. `Agent: none` (or human, yok, insan; src/trailers.py)
+    declares that a person made the change: no channel, but attributed."""
+    if body:
+        m = re.search(rf"^[ \t>*_-]*(?:{_key_pattern(agent_keys)})[*_]*[ \t]*:[*_]*[ \t]*([^\n\r]+?)[ \t*_]*$",
+                      _without_code_blocks(body), flags=re.I | re.M)
+        if m:
+            value = m.group(1).strip().strip("`*_ \t").strip()
+            if value.lower() in HUMAN_VALUES:
+                return None, True
+            name = clean_name(value)
+            if name:
+                return name, False
+    for label in labels:
+        if label.lower().startswith(AGENT_LABEL_PREFIX):
+            name = clean_name(label[len(AGENT_LABEL_PREFIX):])
+            if name:
+                return name, False
+    return None, False
+
+
+def parse_agent(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> str | None:
+    """Agent channel of a pull request, or None. See parse_author and clean_name."""
+    return parse_author(body, labels, agent_keys)[0]
+
+
+def is_fix(title: str | None, body: str | None, cause_keys=DEFAULT_CAUSE_KEYS) -> bool:
+    """A fix or revert, linked or not: any cause line (also `Cause: unknown`),
+    GitHub's revert lines, or a title starting 'Revert "' (src/trailers.py)."""
+    if (title or "").startswith('Revert "'):
+        return True
+    body = _without_code_blocks(body or "")
+    if re.search(rf"^[ \t>*_-]*(?:{_key_pattern(cause_keys)})[*_]*[ \t]*:", body, flags=re.I | re.M):
+        return True
+    return bool(REVERT_RE.search(body) or REVERT_COMMIT_RE.search(body))
+
+
+def parse_causes(body: str | None, cause_keys=DEFAULT_CAUSE_KEYS, repo: str | None = None) -> set[int]:
+    """Pull-request numbers this one fixes: every `#NNN` on a `Cause:` line, plus
+    the `Reverts owner/repo#NNN` line GitHub writes into revert pull requests.
+    A reference qualified with another repository (`other/repo#12`) is not a
+    cause in this one; with `repo` unknown, only unqualified references count."""
+    if not body:
+        return set()
+    body = _without_code_blocks(body)
+
+    def local(qualifier: str | None) -> bool:
+        return not qualifier or (repo is not None and qualifier.lower() == repo.lower())
+
+    found: set[int] = set()
+    for m in re.finditer(rf"^[ \t>*_-]*(?:{_key_pattern(cause_keys)})[*_]*[ \t]*:([^\n\r]*)$",
+                         body, flags=re.I | re.M):
+        found.update(int(n) for q, n in REF_RE.findall(m.group(1)) if local(q))
+    found.update(int(n) for q, n in REVERT_RE.findall(body) if local(q))
+    return found
+
+
+# ---------------------------------------------------------------------------
+# Counting
+# ---------------------------------------------------------------------------
+
+def parse_time(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    # Python 3.10's fromisoformat does not accept a trailing "Z".
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+@dataclass(frozen=True)
+class Window:
+    start: datetime          # inclusive
+    end: datetime            # exclusive
+
+    @classmethod
+    def lookback(cls, days: int = DEFAULT_DAYS, hold_back: int = DEFAULT_HOLD_BACK,
+                 now: datetime | None = None) -> "Window":
+        if days <= 0 or hold_back < 0 or hold_back >= days:
+            raise ValueError("need days > 0 and 0 <= hold-back < days")
+        now = now or datetime.now(timezone.utc)
+        return cls(now - timedelta(days=days), now - timedelta(days=hold_back))
+
+    def contains(self, t: datetime | None) -> bool:
+        return t is not None and self.start <= t < self.end
+
+
+@dataclass
+class ChannelCounts:
+    closed: int = 0
+    caught: int = 0
+    escaped: int = 0
+    escaped_numbers: list[int] = field(default_factory=list)
+
+    def history(self) -> ChannelHistory:
+        return ChannelHistory(self.closed, self.caught, self.escaped)
+
+
+@dataclass
+class Collection:
+    window: Window
+    channels: dict[str, ChannelCounts]
+    unattributed_closed: int          # closed in the window with no agent line or label
+    unmerged_fixes_ignored: int       # read pull requests closed without merging that name a cause
+    quality: DataQuality | None = None  # data sufficiency inputs (RISK-ENGINE.md, Data sufficiency)
+
+
+def _norm(pr: dict) -> dict:
+    labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
+    return {
+        "number": int(pr["number"]),
+        "title": pr.get("title") or "",
+        "body": pr.get("body") or "",
+        "bot": ((pr.get("user") or {}).get("type") == "Bot"),
+        "labels": labels,
+        "closed_at": parse_time(pr.get("closed_at")),
+        "merged_at": parse_time(pr.get("merged_at")),
+    }
+
+
+def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
+                   cause_keys=DEFAULT_CAUSE_KEYS, repo: str | None = None) -> Collection:
+    """Channel counts for closed pull requests in `window` (docs/COLLECTOR.md).
+
+    `prs` is any iterable of GitHub pull-request objects (REST API shape). Fix
+    pull requests are looked for in all of `prs`, including those closed after
+    the window, because escapes surface after the work they belong to.
+    """
+    # A pull request can appear twice when the listing shifts between pages;
+    # each number is counted once.
+    by_number = {}
+    for p in map(_norm, prs):
+        by_number.setdefault(p["number"], p)
+    items = list(by_number.values())
+
+    # Merged pull requests that a later merged fix or revert points to.
+    escaped_numbers: set[int] = set()
+    unmerged_fixes = 0
+    for p in items:
+        causes = parse_causes(p["body"], cause_keys, repo) - {p["number"]}
+        if not causes:
+            continue
+        if p["merged_at"] is None:
+            unmerged_fixes += 1
+            continue
+        for n in causes:
+            target = by_number.get(n)
+            if target and target["merged_at"] is not None and target["merged_at"] <= p["merged_at"]:
+                escaped_numbers.add(n)
+
+    # Data sufficiency: fixes and reverts merged in the window, and how many name
+    # what they fix (RISK-ENGINE.md, Data sufficiency).
+    fixes_total = fixes_linked = 0
+    for p in items:
+        if window.contains(p["merged_at"]) and is_fix(p["title"], p["body"], cause_keys):
+            fixes_total += 1
+            if parse_causes(p["body"], cause_keys, repo) - {p["number"]}:
+                fixes_linked += 1
+
+    channels: dict[str, ChannelCounts] = {}
+    unattributed = units_total = 0
+    for p in sorted(items, key=lambda x: x["number"]):
+        if not window.contains(p["closed_at"]):
+            continue
+        units_total += 1
+        agent, human = parse_author(p["body"], p["labels"], agent_keys)
+        if agent is None:
+            # A bot account or `Agent: none` is attributed but has no channel name.
+            if not (human or p["bot"]):
+                unattributed += 1
+            continue
+        c = channels.setdefault(agent, ChannelCounts())
+        c.closed += 1
+        if p["merged_at"] is None:
+            c.caught += 1
+        elif p["number"] in escaped_numbers:
+            c.escaped += 1
+            c.escaped_numbers.append(p["number"])
+    quality = DataQuality(
+        window_days=(window.end - window.start).days,
+        units_total=units_total, units_attributed=units_total - unattributed,
+        fixes_total=fixes_total, fixes_linked=fixes_linked)
+    return Collection(window, dict(sorted(channels.items())), unattributed, unmerged_fixes, quality)
+
+
+# ---------------------------------------------------------------------------
+# GitHub REST API (read, and one comment write)
+# ---------------------------------------------------------------------------
+
+class CollectorError(RuntimeError):
+    """A problem the user can fix; the message says how."""
+
+
+class APIError(CollectorError):
+    """GitHub could not be read or written (network, rate limit, permissions, size)."""
+
+
+class GitHub:
+    def __init__(self, repo: str, token: str | None = None, api: str | None = None, opener=None):
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo or ""):
+            raise CollectorError(f"--repo must look like owner/name, got {repo!r}")
+        self.repo = repo
+        self.token = token if token is not None else (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+        # GITHUB_API_URL is set by GitHub Actions, also on GitHub Enterprise Server.
+        self.api = (api or os.environ.get("GITHUB_API_URL") or API).rstrip("/")
+        self._open = opener or urllib.request.urlopen
+
+    def _request(self, method: str, path: str, params=None, payload=None):
+        url = f"{self.api}{path}"
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
+        data = json.dumps(payload).encode() if payload is not None else None
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("X-GitHub-Api-Version", "2022-11-28")
+        req.add_header("User-Agent", "kefil-collector")
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        if self.token:
+            req.add_header("Authorization", f"Bearer {self.token}")
+        try:
+            with self._open(req, timeout=30) as resp:
+                body = resp.read().decode("utf-8")
+                return json.loads(body) if body else None
+        except urllib.error.HTTPError as e:
+            raise APIError(self._explain(e.code, method, path)) from None
+        except urllib.error.URLError as e:
+            raise APIError(f"could not reach {self.api}: {e.reason}") from None
+
+    def _explain(self, code: int, method: str, path: str) -> str:
+        if code == 401:
+            return "GitHub rejected the token (401). Check GITHUB_TOKEN."
+        if code == 404:
+            hint = "" if self.token else " For a private repository, set GITHUB_TOKEN."
+            return f"{self.repo} or {path} was not found (404).{hint}"
+        if code == 403 and method != "GET":
+            return ("GitHub refused to write the comment (403). The workflow needs "
+                    "`permissions: pull-requests: write`; pull requests from forks get a "
+                    "read-only token, so Kefil writes the result to the job summary instead.")
+        if code in (403, 429):
+            hint = " Set GITHUB_TOKEN to raise the limit." if not self.token else ""
+            return f"GitHub refused the request ({code}), usually a rate limit.{hint}"
+        return f"GitHub returned {code} for {method} {path}."
+
+    def closed_pulls_since(self, since: datetime) -> list[dict]:
+        """Closed pull requests updated at or after `since`, newest update first.
+        Every pull request closed after `since` was also updated after it."""
+        out: list[dict] = []
+        for page in range(1, MAX_PAGES + 1):
+            batch = self._request("GET", f"/repos/{self.repo}/pulls", {
+                "state": "closed", "sort": "updated", "direction": "desc",
+                "per_page": 100, "page": page})
+            if not batch:
+                return out
+            for pr in batch:
+                updated = parse_time(pr.get("updated_at"))
+                if updated is not None and updated < since:
+                    return out
+                out.append(pr)
+            if len(batch) < 100:
+                return out
+        raise APIError(f"more than {MAX_PAGES * 100} closed pull requests since "
+                       f"{since.date()}; use a shorter --days window")
+
+    def pull(self, number: int) -> dict:
+        return self._request("GET", f"/repos/{self.repo}/pulls/{int(number)}")
+
+    def pull_files(self, number: int) -> list[dict]:
+        files: list[dict] = []
+        for page in range(1, 31):          # GitHub lists at most 3,000 files
+            batch = self._request("GET", f"/repos/{self.repo}/pulls/{int(number)}/files",
+                                  {"per_page": 100, "page": page})
+            if not batch:
+                break
+            files.extend(batch)
+            if len(batch) < 100:
+                break
+        return files
+
+    def upsert_comment(self, number: int, body: str, marker: str) -> str:
+        """Edit Kefil's earlier comment on the pull request, or create one."""
+        for page in range(1, 31):
+            batch = self._request("GET", f"/repos/{self.repo}/issues/{int(number)}/comments",
+                                  {"per_page": 100, "page": page})
+            if not batch:
+                break
+            for c in batch:
+                if marker in (c.get("body") or ""):
+                    self._request("PATCH", f"/repos/{self.repo}/issues/comments/{int(c['id'])}",
+                                  payload={"body": body})
+                    return "updated"
+            if len(batch) < 100:
+                break
+        self._request("POST", f"/repos/{self.repo}/issues/{int(number)}/comments", payload={"body": body})
+        return "created"
+
+
+def change_from_files(files: list[dict]):
+    """Changed paths and lines changed, from the API's file list.
+
+    A renamed file counts once. When its old path is in a more severe class than
+    its new one (a key file moved out of `.github/workflows/`, say), the old path
+    is used instead, so a rename cannot lower the severity of a change."""
+    from risk_engine import PullRequestChange, path_class
+    paths: list[str] = []
+    lines = 0
+    for f in files:
+        new, old = f["filename"], f.get("previous_filename")
+        if old and path_class([old])[1] > path_class([new])[1]:
+            paths.append(old)
+        else:
+            paths.append(new)
+        lines += int(f.get("additions", 0)) + int(f.get("deletions", 0))
+    return PullRequestChange(files=paths, lines_changed=lines)

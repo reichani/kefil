@@ -1,0 +1,31 @@
+# Kefil rates its own pull requests: the end-to-end test of action.yml.
+# It runs the action from this checkout (uses: ./), so a pull request that
+# changes the action is tested by that same change.
+name: kefil
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One run per pull request at a time, so two quick edits cannot post two comments.
+concurrency:
+  group: kefil-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          languages: en,tr
+          fail-on: never
