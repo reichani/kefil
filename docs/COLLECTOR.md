@@ -71,7 +71,7 @@ If GitHub cannot be read at all (rate limit, outage, more than 10,000 closed pul
 ## Not yet collected
 
 - Vulnerability scores of new dependencies (OSV.dev). Until then `new_dependency_cvss` is empty and the CVSS rule of the engine cannot trigger from the collector.
-- Fixes made without a `Cause:` line or a GitHub revert. Escapes are undercounted when teams do not link fixes; the share of fixes without a cause line is not measured yet.
+- Fixes that declare nothing: no cause line (not even `Cause: unknown`) and no GitHub revert. Such a fix is invisible, so its escape is not counted. What is measured is the share of declared fixes that name what they fix (`fixes_linked` of `fixes_total`, Data sufficiency above); undeclared fixes are outside both numbers.
 
 ## Data boundary
 
