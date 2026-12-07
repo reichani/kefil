@@ -29,6 +29,13 @@ NO_TEST_PENALTY = 0.10         # added to EAD when code changes without tests
 
 CRITICAL_CVSS = 9.0            # new dependency at or above this score blocks
 
+# Data sufficiency (checked only when measured; see DataQuality). Starting values,
+# to be revisited after the first pilots. Percentages are integers so that the
+# comparison is exact in every language.
+MIN_WINDOW_DAYS = 60           # measured window, after the hold-back period
+MIN_ATTRIBUTION_PCT = 80       # share of closed units whose author kind is known
+MIN_CAUSE_LINKED_PCT = 50      # share of fixes and reverts linked to what they fix
+
 # Expected-loss bands: (upper bound exclusive, rating)
 RATING_BANDS = [
     (0.02, "AAA"), (0.04, "AA"), (0.07, "A"), (0.12, "BBB"),
@@ -144,8 +151,8 @@ def jeffreys(events: int, trials: int) -> RateEstimate:
 class ChannelHistory:
     """Closed pull requests of one agent channel in the lookback window."""
     closed: int
-    caught: int      # closed without merge, or sent back as defective
-    escaped: int     # merged, later reverted or fixed ("Cause: #NNN")
+    caught: int      # closed without merge (never took effect)
+    escaped: int     # merged, later reverted or fixed ("Cause: #NNN" or "Neden: #NNN")
 
     @property
     def merged(self) -> int:
@@ -156,6 +163,53 @@ class ChannelHistory:
             raise ValueError("counts must be non-negative")
         if self.caught > self.closed or self.escaped > self.closed - self.caught:
             raise ValueError("caught <= closed and escaped <= merged")
+
+
+@dataclass(frozen=True)
+class DataQuality:
+    """How complete the information behind a channel's counts is.
+
+    Every field is optional: what was not measured is not checked. Attribution is
+    measured over all closed units in the repository or process in the window, so
+    that work by an agent that was not identified as such is visible.
+    """
+    window_days: int | None = None        # measured window, after the hold-back period
+    units_total: int | None = None        # closed units in the repository or process
+    units_attributed: int | None = None   # of those, author kind known (bot account or Agent/Ajan line)
+    fixes_total: int | None = None        # fix and revert units merged in the window
+    fixes_linked: int | None = None       # of those, linked to the unit they fix
+
+    def __post_init__(self):
+        for a, b in (("units_attributed", "units_total"), ("fixes_linked", "fixes_total")):
+            part, whole = getattr(self, a), getattr(self, b)
+            if (part is None) != (whole is None):
+                raise ValueError(f"{a} and {b} must be given together")
+            if part is not None and not 0 <= part <= whole:
+                raise ValueError(f"0 <= {a} <= {b}")
+        if self.window_days is not None and self.window_days < 0:
+            raise ValueError("window_days must be non-negative")
+
+
+def data_gaps(q: DataQuality | None) -> tuple[str, ...]:
+    """Which measured parts of the information fall short: 'window', 'attribution', 'causes'."""
+    if q is None:
+        return ()
+    gaps = []
+    if q.window_days is not None and q.window_days < MIN_WINDOW_DAYS:
+        gaps.append("window")
+    if q.units_total and q.units_attributed * 100 < MIN_ATTRIBUTION_PCT * q.units_total:
+        gaps.append("attribution")
+    if q.fixes_total and q.fixes_linked * 100 < MIN_CAUSE_LINKED_PCT * q.fixes_total:
+        gaps.append("causes")
+    return tuple(gaps)
+
+
+def gap_reason(gap: str, q: DataQuality) -> str:
+    if gap == "window":
+        return f"window is {q.window_days} days (< {MIN_WINDOW_DAYS})"
+    if gap == "attribution":
+        return f"{q.units_attributed} of {q.units_total} closed units have a known author (< {MIN_ATTRIBUTION_PCT}%)"
+    return f"{q.fixes_linked} of {q.fixes_total} fixes are linked to a cause (< {MIN_CAUSE_LINKED_PCT}%)"
 
 
 @dataclass(frozen=True)
@@ -171,6 +225,7 @@ class ChannelRating:
     pd_defect: RateEstimate
     pd_escape: RateEstimate | None
     pd_fail: RateEstimate
+    gaps: tuple[str, ...] = ()     # data_gaps(); a channel with gaps is not rated
 
 
 @dataclass(frozen=True)
@@ -189,11 +244,12 @@ class PullRequestRating:
 # Channel layer
 # ---------------------------------------------------------------------------
 
-def rate_channel(h: ChannelHistory) -> ChannelRating:
+def rate_channel(h: ChannelHistory, quality: DataQuality | None = None) -> ChannelRating:
     pd_defect = jeffreys(h.caught, h.closed)
     pd_escape = jeffreys(h.escaped, h.merged) if h.merged > 0 else None
     pd_fail = jeffreys(h.caught + h.escaped, h.closed)
-    return ChannelRating(h.closed >= MIN_RATED, pd_defect, pd_escape, pd_fail)
+    gaps = data_gaps(quality)
+    return ChannelRating(h.closed >= MIN_RATED and not gaps, pd_defect, pd_escape, pd_fail, gaps)
 
 
 # ---------------------------------------------------------------------------
@@ -247,8 +303,8 @@ def rating_for(el: float) -> str:
 
 
 def evaluate_pr(history: ChannelHistory, change: PullRequestChange,
-                classes=DEFAULT_PATH_CLASSES) -> PullRequestRating:
-    channel = rate_channel(history)
+                classes=DEFAULT_PATH_CLASSES, quality: DataQuality | None = None) -> PullRequestRating:
+    channel = rate_channel(history, quality)
     ead = exposure(change)
     cls, lgd = path_class(change.files, classes)
     pd_up = channel.pd_fail.upper95
@@ -266,7 +322,9 @@ def evaluate_pr(history: ChannelHistory, change: PullRequestChange,
         return PullRequestRating("BLOCK", rating, pd_up, ead, lgd, cls, el, tuple(reasons))
 
     if not channel.rated:
-        reasons.append(f"channel has {history.closed} closed PRs (< {MIN_RATED}); not rated")
+        if history.closed < MIN_RATED:
+            reasons.append(f"channel has {history.closed} closed PRs (< {MIN_RATED}); not rated")
+        reasons.extend(f"information insufficient: {gap_reason(g, quality)}" for g in channel.gaps)
         return PullRequestRating("HUMAN_REVIEW_REQUIRED", "NR", pd_up, ead, lgd, cls, None, tuple(reasons))
 
     return PullRequestRating(DECISION_BY_RATING[rating], rating, pd_up, ead, lgd, cls, el, tuple(reasons))

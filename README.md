@@ -56,7 +56,7 @@ Small organizations have little data, and zero observed escapes is not proof of 
 | Order | Condition | Decision |
 |---|---|---|
 | 1 | The change touches an R4 path (CI and repository control such as workflows and CODEOWNERS, secrets and key files) or adds a dependency with CVSS 9.0 or higher | BLOCK |
-| 2 | The channel is not rated (NR) | HUMAN_REVIEW_REQUIRED |
+| 2 | The channel is not rated (NR): too little history, or information too incomplete to trust the counts | HUMAN_REVIEW_REQUIRED |
 | 3 | Rating AAA or AA | LIGHT_REVIEW |
 | 3 | Rating A or BBB | STANDARD_REVIEW |
 | 3 | Rating BB, B, C or D | STRICT_HUMAN_GATE |
@@ -66,8 +66,9 @@ Kefil never merges anything. It tells a person how much care a change needs, and
 ## What Kefil needs from your repository
 
 - Pull-request history, read through the GitHub API.
-- An `Agent: <name>` line in each agent-authored pull request, so work can be attributed to the right channel.
-- A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted.
+- A way to tell which agent made each pull request: a bot account, or an `Agent: <name>` line. Kefil also reads `Ajan:`, so a team does not have to change the convention it already uses.
+- A way to tell what each fix fixes: a `Cause: #NNN` (or `Neden: #NNN`) line in the fix pull request, or GitHub's own revert pull request. This is how an escape is counted.
+- Kefil checks that this information is complete enough before it rates a channel (at least 80% of work attributed, at least half of fixes linked, a window of at least 60 days). If it is not, the channel is reported as not rated, with what is missing and how to fill it in. See [data sufficiency](docs/RISK-ENGINE.md#data-sufficiency).
 - A short record of your agents: who owns each one, where it can write and how its work is checked. Until Kefil collects this itself, it is drawn up as an agent map with the team.
 
 ## Status
@@ -153,6 +154,7 @@ Where things are:
 | Path | What it is |
 |---|---|
 | `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
+| `src/trailers.py` | Reads the agent and cause lines a team already writes (`Agent:`/`Ajan:`, `Cause:`/`Neden:`) and GitHub revert pull requests. |
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
 | `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |
 | `examples/demo/` | Synthetic demo data and the comments generated from it. |

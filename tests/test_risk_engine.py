@@ -51,6 +51,24 @@ class TestBuildingBlocks(unittest.TestCase):
         self.assertEqual(rating_for(0.449), "C")
         self.assertEqual(rating_for(0.45), "D")
 
+    def test_data_quality_must_be_consistent(self):
+        from risk_engine import DataQuality
+        with self.assertRaises(ValueError):
+            DataQuality(units_total=10)
+        with self.assertRaises(ValueError):
+            DataQuality(units_total=10, units_attributed=11)
+        with self.assertRaises(ValueError):
+            DataQuality(window_days=-1)
+
+    def test_missing_information_never_raises_a_rating(self):
+        from risk_engine import DataQuality
+        h = ChannelHistory(139, 13, 2)
+        change = PullRequestChange(["src/a.py", "tests/test_a.py"], 30)
+        self.assertEqual(evaluate_pr(h, change).decision, "LIGHT_REVIEW")
+        r = evaluate_pr(h, change, quality=DataQuality(fixes_total=5, fixes_linked=2))
+        self.assertEqual((r.decision, r.rating), ("HUMAN_REVIEW_REQUIRED", "NR"))
+        self.assertIn("2 of 5 fixes", r.reasons[0])
+
     def test_path_classes(self):
         self.assertEqual(path_class([".github/workflows/ci.yml"]), ("R4", 0.90))
         self.assertEqual(path_class(["./auth/session.py"]), ("R3", 0.70))

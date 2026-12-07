@@ -440,7 +440,10 @@
   "FILES_REF": 20,
   "JEFFREYS_A": 0.5,
   "JEFFREYS_B": 0.5,
+  "MIN_ATTRIBUTION_PCT": 80,
+  "MIN_CAUSE_LINKED_PCT": 50,
   "MIN_RATED": 30,
+  "MIN_WINDOW_DAYS": 60,
   "NO_TEST_PENALTY": 0.1,
   "RATING_BANDS": [
    [
@@ -4756,6 +4759,221 @@
    "path_class": "R4",
    "pd_fail_upper95": 0.2935652353,
    "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  }
+ ],
+ "quality": [
+  {
+   "case": "not_measured",
+   "decision": "LIGHT_REVIEW",
+   "expected_loss": 0.0191980159,
+   "gaps": [],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {},
+   "rated": true,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "case": "all_sufficient",
+   "decision": "LIGHT_REVIEW",
+   "expected_loss": 0.0191980159,
+   "gaps": [],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "fixes_linked": 3,
+    "fixes_total": 4,
+    "units_attributed": 141,
+    "units_total": 150,
+    "window_days": 83
+   },
+   "rated": true,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "case": "thresholds_exactly_met",
+   "decision": "LIGHT_REVIEW",
+   "expected_loss": 0.0191980159,
+   "gaps": [],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "fixes_linked": 1,
+    "fixes_total": 2,
+    "units_attributed": 12,
+    "units_total": 15,
+    "window_days": 60
+   },
+   "rated": true,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "case": "short_window",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "expected_loss": null,
+   "gaps": [
+    "window"
+   ],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "window_days": 45
+   },
+   "rated": false,
+   "rating": "NR",
+   "reasons": [
+    "information insufficient: window is 45 days (< 60)"
+   ]
+  },
+  {
+   "case": "attribution_low",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "expected_loss": null,
+   "gaps": [
+    "attribution"
+   ],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "units_attributed": 11,
+    "units_total": 15
+   },
+   "rated": false,
+   "rating": "NR",
+   "reasons": [
+    "information insufficient: 11 of 15 closed units have a known author (< 80%)"
+   ]
+  },
+  {
+   "case": "causes_low",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "expected_loss": null,
+   "gaps": [
+    "causes"
+   ],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "fixes_linked": 2,
+    "fixes_total": 5
+   },
+   "rated": false,
+   "rating": "NR",
+   "reasons": [
+    "information insufficient: 2 of 5 fixes are linked to a cause (< 50%)"
+   ]
+  },
+  {
+   "case": "no_fixes_to_link",
+   "decision": "LIGHT_REVIEW",
+   "expected_loss": 0.0191980159,
+   "gaps": [],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "fixes_linked": 0,
+    "fixes_total": 0
+   },
+   "rated": true,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "case": "every_gap",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "expected_loss": null,
+   "gaps": [
+    "window",
+    "attribution",
+    "causes"
+   ],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "fixes_linked": 1,
+    "fixes_total": 4,
+    "units_attributed": 62,
+    "units_total": 100,
+    "window_days": 30
+   },
+   "rated": false,
+   "rating": "NR",
+   "reasons": [
+    "information insufficient: window is 30 days (< 60)",
+    "information insufficient: 62 of 100 closed units have a known author (< 80%)",
+    "information insufficient: 1 of 4 fixes are linked to a cause (< 50%)"
+   ]
+  },
+  {
+   "case": "too_few_and_a_gap",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "expected_loss": null,
+   "gaps": [
+    "attribution"
+   ],
+   "history": [
+    20,
+    2,
+    0
+   ],
+   "quality": {
+    "units_attributed": 20,
+    "units_total": 40
+   },
+   "rated": false,
+   "rating": "NR",
+   "reasons": [
+    "channel has 20 closed PRs (< 30); not rated",
+    "information insufficient: 20 of 40 closed units have a known author (< 80%)"
+   ]
+  },
+  {
+   "case": "gap_still_blocks_on_r4",
+   "decision": "BLOCK",
+   "expected_loss": null,
+   "gaps": [
+    "window"
+   ],
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "quality": {
+    "window_days": 30
+   },
+   "rated": false,
+   "rating": "NR",
    "reasons": [
     "agent change touches R4 paths"
    ]

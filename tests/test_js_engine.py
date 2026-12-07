@@ -35,7 +35,11 @@ class TestBrowserEngineEqualsPython(unittest.TestCase):
         gen = _generator()
         cls.python = gen.build()
         spec = {"channels": gen.CHANNELS,
-                "changes": [[label, files, lines, cvss] for label, files, lines, cvss in gen.CHANGES]}
+                "changes": [[label, files, lines, cvss] for label, files, lines, cvss in gen.CHANGES],
+                "quality": [{"label": label, "history": list(h), "fields": fields,
+                             "change": [gen.quality_change(label).files, gen.quality_change(label).lines_changed,
+                                        gen.quality_change(label).new_dependency_cvss]}
+                            for label, h, fields in gen.QUALITY_CASES]}
         out = subprocess.run([NODE, os.path.join(ROOT, "tests", "js_engine_harness.js")],
                              input=json.dumps(spec), capture_output=True, text=True, check=True, timeout=60)
         cls.js = json.loads(out.stdout)
@@ -65,6 +69,9 @@ class TestBrowserEngineEqualsPython(unittest.TestCase):
 
     def test_pull_request_layer(self):
         self.same(self.python["pull_requests"], self.js["pull_requests"], "pull_requests")
+
+    def test_data_sufficiency(self):
+        self.same(self.python["quality"], self.js["quality"], "quality")
 
 
 if __name__ == "__main__":

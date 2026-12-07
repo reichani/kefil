@@ -51,6 +51,8 @@ Until the agent reaches 30:
 
 From 30 closed pull requests on, Kefil rates the agent.
 
+Sometimes the history is long enough but the information behind it is not: Kefil cannot tell which work the agent did, or which fixes repaired its changes. Then it says "Not enough information to rate this agent" and names what is missing. The fix is usually one line: an `Agent:` (or `Ajan:`) line in each agent pull request, and a `Cause: #NNN` (or `Neden: #NNN`) line in each fix. Until then, treat the agent as not rated.
+
 <a id="block"></a>
 ## Block
 
