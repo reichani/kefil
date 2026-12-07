@@ -11,7 +11,7 @@ This document is the specification of `src/risk_engine.py`. Every number the eng
 
 ## Channel layer
 
-Counts for one agent channel in the window: `closed`, `caught` (closed without merge, or sent back as defective), `escaped` (merged, later reverted or fixed, linked with `Cause: #NNN`). `merged = closed − caught`.
+Counts for one agent channel in the window: `closed`, `caught` (closed without merge; a unit sent back and merged later counts as merged), `escaped` (merged, later reverted or fixed, linked with `Cause: #NNN`). `merged = closed − caught`.
 
 All rates use the Jeffreys prior Beta(0.5, 0.5). For `k` events in `n` trials the posterior is Beta(k + 0.5, n − k + 0.5); the engine reports its mean and its 95% quantile (upper bound).
 
@@ -73,7 +73,7 @@ Channel: 40 closed, 1 caught, 0 escaped. PD fail = Beta(1.5, 39.5); 95% upper bo
 
 Change: 3 files (`docs/architecture.md`, `src/utils/format.py`, `tests/test_format.py`), 28 lines.
 
-- size = log10(29) / log10(2001) = 1.4624 / 3.3015 = 0.4430
+- size = log10(29) / log10(2001) = 1.4624 / 3.3012 = 0.4430
 - breadth = 3 / 20 = 0.15
 - EAD = 0.5 × 0.4430 + 0.5 × 0.15 = 0.2965 (a test file changed, so no penalty)
 - LGD = 0.45 (R2, from `src/`)

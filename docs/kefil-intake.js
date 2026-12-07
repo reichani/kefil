@@ -22,7 +22,7 @@
   var TEXT = {
     tr: {
       title: "Önce: ajanlarınızı biliyor musunuz?",
-      hint: "Üç kısa soru. Cevaplarınız bu sayfadan çıkmaz.",
+      hint: "İki kısa soru. Cevaplarınız bu sayfadan çıkmaz.",
       q1: "Ekibinizde hangi AI araçlarını kullanıyorsunuz?",
       q2: "Bunlardan kaç tanesi kendi başına bir şey yazıyor, gönderiyor ya da kaydediyor?",
       q4: "Ajanlarınızı bulmak için kısa bir tarama yapmak ister misiniz?",
@@ -107,7 +107,7 @@
     },
     en: {
       title: "First: do you know your agents?",
-      hint: "Three short questions. Your answers never leave this page.",
+      hint: "Two short questions. Your answers never leave this page.",
       q1: "Which AI tools does your team use?",
       q2: "How many of them write, send or save something on their own?",
       q4: "Would you like to run a short scan to find your agents?",

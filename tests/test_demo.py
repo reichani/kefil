@@ -5,9 +5,11 @@ Fails if examples/demo/ or the examples embedded in docs/calculator.js differ
 from what `python scripts/make_demo.py` produces from examples/demo/demo.json,
 and checks that the demo is labelled synthetic and covers every decision.
 """
+import html
 import importlib.util
 import json
 import os
+import re
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -89,8 +91,27 @@ class TestCalculatorPage(unittest.TestCase):
             self.assertIn(link, self.html)
         self.assertIn("scrollIntoView", js)
         self.assertIn('<details class="card advanced" id="advanced">', self.html)
-        self.assertNotIn("mid-December", js)
-        self.assertNotIn("Aralık ortasında", js)
+        for text in (js, self.html):
+            self.assertNotIn("mid-December", text)
+            self.assertNotIn("Aralık ortasında", text)
+
+    def test_static_page_text_matches_turkish_strings(self):
+        """Link previews and readers without JavaScript see the static HTML, so it must
+        say exactly what the script shows in Turkish, the page's default language."""
+        with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:
+            js = f.read()
+        tr_block = js[js.index("    tr: {"):js.index("    en: {")]
+        strings = {m.group(1): json.loads('"' + m.group(2) + '"')
+                   for m in re.finditer(r'^      (\w+): "((?:[^"\\]|\\.)*)",?$', tr_block, re.M)}
+        found = re.findall(r'<(\w+)[^>]*\bdata-i18n="(\w+)"[^>]*>([^<]*)</\1>', self.html)
+        self.assertGreater(len(found), 20)
+        for _tag, key, text in found:
+            with self.subTest(key=key):
+                self.assertIn(key, strings)
+                self.assertEqual(html.unescape(text), strings[key])
+
+    def test_page_sections_are_balanced(self):
+        self.assertEqual(self.html.count("<section"), self.html.count("</section>"))
 
     def test_examples_embedded_are_valid_json(self):
         with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as f:

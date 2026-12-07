@@ -29,13 +29,13 @@
 
 <main class="wrap">
   <section class="intro">
-    <p class="lead" data-i18n="lead">Kefil, yapay zekâ ajanlarınıza kredi notu verir: geçmişinden ne kadar güvenilir olduğunu ölçer ve her değişikliğin ne kadar insan incelemesi istediğini söyler.</p>
+    <p class="lead" data-i18n="lead">Kefil, yapay zekâ ajanınızın geçmişine bakar ve açtığı her değişikliğin ne kadar dikkatle incelenmesi gerektiğini söyler.</p>
     <ol class="steps">
-      <li data-i18n="step1">Aşağıdan bir örnek ajan seçin.</li>
-      <li data-i18n="step2">Kararı ve nedenlerini okuyun.</li>
-      <li data-i18n="step3">Kendi ajanınızın sayılarını girin.</li>
+      <li data-i18n="step1">Kullandığınız yapay zekâ araçlarıyla ilgili iki soruyu cevaplayın.</li>
+      <li data-i18n="step2">Bir örnek ajan seçin ya da kendi ajanınızın bir dönemdeki iş sayılarını girin.</li>
+      <li data-i18n="step3">Kararı ve nedenlerini okuyun.</li>
     </ol>
-    <p class="status" data-i18n="status">Erken aşama, ücretsiz ve açık kaynak. Reponuzda kendiliğinden çalışan GitHub Action Aralık ortasında geliyor; pilot kontenjanı açık.</p>
+    <p class="status" data-i18n="status">Erken aşama, ücretsiz ve açık kaynak. Ekibinizle birlikte denemek isterseniz yazın.</p>
   </section>
 
   <p class="privacy" data-i18n="privacy">Bu sayfa hiçbir veri göndermez. Hesap tamamen tarayıcınızda yapılır; sayfanın güvenlik politikası dış bağlantıyı kapatır.</p>
@@ -51,7 +51,7 @@
       <legend id="q2"></legend>
       <div class="choices" id="q2-choices"></div>
     </fieldset>
-    <div class="q" id="q4-block" hidden>
+    <div class="q" id="q4-block" role="group" aria-labelledby="q4" hidden>
       <p class="qtext" id="q4"></p>
       <div class="choices">
         <button type="button" class="pill" id="scan-yes"></button>
@@ -69,22 +69,22 @@
 
   <section class="card">
     <h2 data-i18n="examples">Örnekle başlayın</h2>
-    <p class="hint" data-i18n="examples_hint">Sentetik verilerle üç ajan. Birini seçin, sayılar ve değişiklik dolsun.</p>
+    <p class="hint" data-i18n="examples_hint">Uydurma verilerle üç örnek ajan. Birini seçin, sayılar kendiliğinden dolsun.</p>
     <div class="presets" id="presets"></div>
   </section>
 
   <form id="form" novalidate>
     <section class="card">
       <h2 data-i18n="history">Ajanın geçmişi</h2>
-      <p class="hint" data-i18n="history_hint">Son 90 gün gibi bir dönemde bu ajanın PR'ları.</p>
+      <p class="hint" data-i18n="history_hint">Ajanın belirli bir dönemdeki işleri. Öneri: son 90 gün, en yeni 7 gün hariç; sonradan çıkan sorunların görünmesi için en yeni işlerin biraz beklemesi gerekir.</p>
       <label for="closed"><span data-i18n="closed">Sonuçlanan iş</span>
         <small data-i18n="closed_help">Dönem içinde sonuçlanan işlerin tamamı: birleşen ve birleşmeden kapatılan PR'lar, ya da onaylanan ve reddedilen taslaklar</small></label>
       <input id="closed" name="closed" type="number" min="0" step="1" inputmode="numeric" required>
       <label for="caught"><span data-i18n="caught">Etkisinden önce yakalanan</span>
-        <small data-i18n="caught_help">Sonuçlananlardan, etkisini göstermeden önce incelemede reddedilen ya da hatalı diye geri gönderilenler</small></label>
+        <small data-i18n="caught_help">Sonuçlananlardan hiç etkisini göstermeyenler: birleşmeden kapatılan PR'lar ya da reddedilen taslaklar. Geri gönderilip sonra birleşen iş birleşen sayılır.</small></label>
       <input id="caught" name="caught" type="number" min="0" step="1" inputmode="numeric" required>
       <label for="escaped"><span data-i18n="escaped">Etkisinden sonra kaçan</span>
-        <small data-i18n="escaped_help">Kabul edilip etkisini gösterdikten sonra düzeltme, geri alma ya da özür gerektirenler</small></label>
+        <small data-i18n="escaped_help">Birleşen işlerden, etkisini gösterdikten sonra düzeltme ya da geri alma gerektirenler</small></label>
       <input id="escaped" name="escaped" type="number" min="0" step="1" inputmode="numeric" required>
       <details class="howto">
         <summary data-i18n="howto">Bu sayıları nasıl bulurum?</summary>
@@ -92,7 +92,6 @@
       </details>
     </section>
 
-    </section>
     <details class="card advanced" id="advanced">
       <summary data-i18n="advanced">Gelişmiş: ajanın bir değişikliğini değerlendirin</summary>
       <p class="hint" data-i18n="change_hint">Ajanın açtığı bir PR'ı değerlendirmek için.</p>
@@ -125,7 +124,7 @@
 
   <section class="card cta" id="cta">
     <h2 data-i18n="cta_title">Kefil'i kendi ajanlarınızda mı istiyorsunuz?</h2>
-    <p class="hint" data-i18n="cta_hint">Pilot ücretsiz. Kod ya da PR içeriği paylaşmanız gerekmez.</p>
+    <p class="hint" data-i18n="cta_hint">Ücretsiz ve kurulum yok. Ajanlarınızın listesini ve her biri için bir dönemdeki iş sayılarını (sonuçlanan, etkisinden önce yakalanan, etkisinden sonra kaçan) ya da reponuzun adresini gönderin; ajan haritanızı ve bir sayfalık raporu size dönelim. Kod ya da içerik paylaşmanız gerekmez.</p>
     <div class="cta-links">
       <a class="primary" id="cta-linkedin" href="https://www.linkedin.com/in/reichanimpram" rel="noopener" data-i18n="cta_linkedin">LinkedIn'den yazın</a>
       <a id="cta-issue" href="https://github.com/reichani/kefil/issues/new?template=try-kefil.md" rel="noopener" data-i18n="cta_issue">GitHub'da pilot formu</a>
