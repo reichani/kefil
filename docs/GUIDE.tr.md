@@ -56,7 +56,7 @@ Ajan 30 kapanan PR'a ulaştığında Kefil onu derecelendirir.
 
 Kefil, ajanın geçmişi ne olursa olsun iki durumda değişikliği durdurur:
 
-- Otomasyon akışlarına (`.github/workflows/`), ortam dosyalarına ya da adı gizli anahtar veya kimlik bilgisi gibi olan bir şeye dokunuyorsa. Oradaki bir hata reponuzun kontrolünü başkasına verebilir ya da anahtarlarınızı sızdırabilir.
+- Otomasyon ya da repo denetim dosyalarına (`.github/workflows/`, diğer CI ayarları, `CODEOWNERS`, Dependabot ayarları), ortam dosyalarına, anahtar dosyalarına ya da adı gizli anahtar veya kimlik bilgisi gibi olan bir şeye dokunuyorsa. Oradaki bir hata reponuzun kontrolünü başkasına verebilir ya da anahtarlarınızı sızdırabilir.
 - Bilinen kritik bir güvenlik açığı olan (CVSS 9,0 ve üstü) bir bağımlılık ekliyorsa.
 
 Ne yapmalı:

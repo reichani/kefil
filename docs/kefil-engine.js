@@ -37,7 +37,12 @@
   };
 
   var DEFAULT_PATH_CLASSES = [
-    ["R4", 0.90, [".github/workflows/*", ".github/actions/*", "*.env", "*secret*", "*credential*"]],
+    ["R4", 0.90, [".github/workflows/*", ".github/actions/*", ".github/codeowners", "codeowners",
+                  "docs/codeowners", ".github/dependabot.yml", ".github/dependabot.yaml",
+                  ".gitlab-ci.yml", ".gitlab/*", ".circleci/*", "jenkinsfile", "*/jenkinsfile",
+                  "*.env", ".env.*", "*/.env.*", "*secret*", "*credential*",
+                  "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*/id_rsa*", "id_ed25519*", "*/id_ed25519*",
+                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc"]],
     ["R3", 0.70, ["auth/*", "*/auth/*", "payments/*", "*/payments/*", "billing/*", "*/billing/*",
                   "migrations/*", "*/migrations/*", "infra/*", "*/infra/*"]],
     ["R2", 0.45, ["src/*", "lib/*", "app/*", "api/*", "*/api/*", "package.json", "requirements*.txt",
@@ -156,9 +161,21 @@
     return patternCache[pat];
   }
 
+  // Same as Python's _normalize: posixpath.normpath on the repository-relative path.
+  function normalize(path) {
+    var p = path.replace(/\\/g, "/").replace(/^\/+/, "");
+    if (!p) return "";
+    var out = [];
+    p.split("/").forEach(function (seg) {
+      if (seg === "" || seg === ".") return;
+      if (seg === ".." && out.length && out[out.length - 1] !== "..") out.pop();
+      else out.push(seg);
+    });
+    return out.join("/").toLowerCase();
+  }
+
   function match(path, patterns) {
-    var p = path.indexOf("./") === 0 ? path.slice(2) : path;
-    p = p.replace(/^\/+/, "").toLowerCase();
+    var p = normalize(path);
     for (var i = 0; i < patterns.length; i++) {
       if (patternRegex(patterns[i].toLowerCase()).test(p)) return true;
     }

@@ -55,7 +55,7 @@ Small organizations have little data, and zero observed escapes is not proof of 
 
 | Order | Condition | Decision |
 |---|---|---|
-| 1 | The change touches an R4 path (workflows, secrets) or adds a dependency with CVSS 9.0 or higher | BLOCK |
+| 1 | The change touches an R4 path (CI and repository control such as workflows and CODEOWNERS, secrets and key files) or adds a dependency with CVSS 9.0 or higher | BLOCK |
 | 2 | The channel is not rated (NR) | HUMAN_REVIEW_REQUIRED |
 | 3 | Rating AAA or AA | LIGHT_REVIEW |
 | 3 | Rating A or BBB | STANDARD_REVIEW |

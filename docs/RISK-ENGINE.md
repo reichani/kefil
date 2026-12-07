@@ -35,12 +35,12 @@ At the moment a pull request is opened, review has not happened yet, so the rele
 
 | Class | LGD | Default patterns |
 |---|---|---|
-| R4 | 0.90 | `.github/workflows/`, `.github/actions/`, `.env` files, paths containing `secret` or `credential` |
+| R4 | 0.90 | CI and repository control: `.github/workflows/`, `.github/actions/`, `CODEOWNERS`, `.github/dependabot.yml`, `.gitlab-ci.yml`, `.gitlab/`, `.circleci/`, `Jenkinsfile`. Secrets and keys: `.env` and `.env.*` files, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`, `.netrc`, paths containing `secret` or `credential` |
 | R3 | 0.70 | `auth/`, `payments/`, `billing/`, `migrations/`, `infra/` |
 | R2 | 0.45 | `src/`, `lib/`, `app/`, `api/`, dependency manifests and lock files |
 | R1 | 0.20 | everything else (documentation, assets) |
 
-Organizations can replace these patterns with their own.
+Paths are compared in lower case after resolving `./`, `..`, repeated slashes and back slashes, so `.github//workflows/x.yml` or `src/../.env` is classed like `.github/workflows/x.yml` or `.env`. Organizations can replace these patterns with their own.
 
 **Expected loss** = PD fail (95% upper bound) × EAD × LGD.
 

@@ -4,7 +4,7 @@
 The scenario tests in test_risk_engine.py check six worked cases. This test
 locks everything else: every documented constant, and the full output of the
 channel layer and the pull-request layer on a grid of 13 channel histories and
-13 changes (169 pull-request evaluations). A changed prior, threshold, band,
+19 changes (247 pull-request evaluations). A changed prior, threshold, band,
 path pattern or formula makes it fail, so the change cannot pass review
 silently. To change a number on purpose, update docs/RISK-ENGINE.md, run
 `python scripts/make_golden.py` and explain the diff in the pull request.
