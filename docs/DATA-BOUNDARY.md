@@ -24,7 +24,7 @@ This document is the rule for what may enter this repository, its issues, its pu
 
 ## How aggregate data is shared
 
-A participating organization runs Kefil inside its own repository. The collector (`src/kefil_cli.py`, or the GitHub Action) reads pull-request descriptions and file paths there and outputs only counts, rates and the comment on that organization's own pull request ([COLLECTOR.md](COLLECTOR.md)). Only the aggregate table (counts and computed rates per channel, per window) may be copied here, and only after the accountable human of that organization has approved it. Channel names may be replaced with neutral labels.
+A participating organization runs Kefil inside its own repository. The collector (`src/kefil_cli.py`, or the GitHub Action) reads pull-request descriptions and file paths there and outputs only counts, rates and the comment on that organization's own pull request ([COLLECTOR.md](COLLECTOR.md)). The only data that leaves that environment is the ecosystem, name and version of public packages a pull request adds, sent to OSV.dev to look up known vulnerabilities; this can be turned off (`osv: false`). Only the aggregate table (counts and computed rates per channel, per window) may be copied here, and only after the accountable human of that organization has approved it. Channel names may be replaced with neutral labels.
 
 ## When in doubt
 

@@ -21,6 +21,11 @@ inputs:
   fail-on:
     description: Fail the check at this decision or above (never, block, strict). Keep "never" for the first four weeks.
     default: never
+  osv:
+    description: >-
+      Look up known vulnerabilities of dependencies the pull request adds on OSV.dev
+      ("true" or "false"). Sends public package names and versions, never code.
+    default: "true"
   days:
     description: Lookback window in days.
     default: "90"
@@ -84,6 +89,7 @@ runs:
         KEFIL_LANG: ${{ inputs.languages }}
         KEFIL_POST: ${{ inputs.post-comment }}
         KEFIL_FAIL_ON: ${{ inputs.fail-on }}
+        KEFIL_OSV: ${{ inputs.osv }}
         KEFIL_DAYS: ${{ inputs.days }}
         KEFIL_HOLD_BACK: ${{ inputs.hold-back }}
         KEFIL_AGENT_KEYS: ${{ inputs.agent-keys }}
@@ -93,6 +99,7 @@ runs:
               --fail-on "$KEFIL_FAIL_ON" --days "$KEFIL_DAYS" --hold-back "$KEFIL_HOLD_BACK"
               --agent-keys "$KEFIL_AGENT_KEYS" --cause-keys "$KEFIL_CAUSE_KEYS")
         if [ "$KEFIL_POST" = "true" ]; then args+=(--post); fi
+        if [ "$KEFIL_OSV" != "true" ]; then args+=(--no-osv); fi
         # Advisory mode: if GitHub cannot be read, warn instead of failing the check.
         if [ "$KEFIL_FAIL_ON" = "never" ]; then args+=(--soft-errors); fi
         python3 "$GITHUB_ACTION_PATH/src/kefil_cli.py" "${args[@]}"

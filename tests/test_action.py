@@ -38,7 +38,7 @@ class TestAction(unittest.TestCase):
     def test_every_input_is_used(self):
         inputs = inputs_with_defaults()
         self.assertEqual(set(inputs), {"github-token", "languages", "post-comment", "fail-on", "days",
-                                       "hold-back", "agent-keys", "cause-keys"})
+                                       "hold-back", "agent-keys", "cause-keys", "osv"})
         runs = ACTION.split("\nruns:\n", 1)[1]
         for name in inputs:
             self.assertIn("${{ inputs.%s }}" % name, runs, name)
@@ -214,6 +214,7 @@ class TestActionEndToEnd(unittest.TestCase):
             "KEFIL_HOLD_BACK": defaults["hold-back"],
             "KEFIL_AGENT_KEYS": defaults["agent-keys"],
             "KEFIL_CAUSE_KEYS": defaults["cause-keys"],
+            "KEFIL_OSV": "false",
         }
         env.update(overrides)
         return subprocess.run(["bash", "-e", "-c", _rate_step_script()], env=env, capture_output=True,
