@@ -114,6 +114,8 @@ To report a vulnerability, or content that should not be in this repository, see
 | Synthetic demo data (`examples/`) | CC BY 4.0 | Invented for demonstration; free to reuse with attribution. |
 | Governance playbook (planned) | CC BY 4.0 | So small organizations can adapt and share it freely, with attribution. |
 
+Contributions come in under the same licenses through the Developer Certificate of Origin, with no contributor license agreement: contributors keep their copyright, and the code stays Apache 2.0. See [CONTRIBUTING.md](CONTRIBUTING.md#license-of-contributions).
+
 ## For developers
 
 Kefil needs Python 3.10 or later and nothing else: the engine uses the standard library only. Node.js is optional and only needed to run the test that checks the browser calculator against the Python engine.

@@ -32,6 +32,8 @@ Pull requests with unsigned commits will be asked to sign off before review.
 
 Code contributions are licensed under the Apache License 2.0, as stated in section 5 of the license. Contributions to data files under `benchmarks/` derived from AIDev, and to the governance playbook, are licensed under CC BY 4.0.
 
+Kefil uses the DCO and no contributor license agreement (CLA). You keep the copyright in what you contribute and license it to everyone under the same terms as the rest of the project; nothing is assigned to the maintainer. Apache License 2.0 is Kefil's permanent license for code: there is no plan to relicense it, and because there is no CLA, relicensing contributed code would need the consent of every contributor to it.
+
 ## Origin of AI-assisted contributions
 
 If a contribution was drafted with an AI tool, say so in the pull request description. You remain responsible for checking it against the specification and for the sign-off.
