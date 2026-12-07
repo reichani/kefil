@@ -20,8 +20,8 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 import kefil_cli  # noqa: E402
 from collector import (CollectorError, GitHub, Window, change_from_files, count_channels,  # noqa: E402
-                       parse_agent, parse_causes)
-from risk_engine import ChannelHistory, evaluate_pr  # noqa: E402
+                       is_fix, parse_agent, parse_author, parse_causes)
+from risk_engine import ChannelHistory, evaluate_pr, rate_channel  # noqa: E402
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
 WINDOW = Window.lookback(90, 7, now=NOW)        # 2026-09-08 12:00 to 2026-11-30 12:00
@@ -53,8 +53,8 @@ class TestParsing(unittest.TestCase):
         self.assertIsNone(parse_agent(None))
 
     def test_custom_agent_keys_and_labels(self):
-        self.assertEqual(parse_agent("Ajan: icerik-yazari", agent_keys=("Agent", "Ajan")), "icerik-yazari")
-        self.assertIsNone(parse_agent("Ajan: icerik-yazari"))
+        self.assertEqual(parse_agent("Ajan: icerik-yazari"), "icerik-yazari")     # default, as in trailers.py
+        self.assertIsNone(parse_agent("Ajan: icerik-yazari", agent_keys=("Agent",)))
         self.assertEqual(parse_agent("", labels=["bug", "agent:Bot-1"]), "bot-1")
         self.assertEqual(parse_agent("Agent: from-body", labels=["agent:from-label"]), "from-body")
 
@@ -163,6 +163,54 @@ class TestCounting(unittest.TestCase):
         col = count_channels([{"number": 1, "body": "Agent: a", "closed_at": "2026-10-01T00:00:00Z",
                                "merged_at": None}], WINDOW)
         self.assertEqual(col.channels["a"].caught, 1)
+
+
+class TestAlignedWithTrailers(unittest.TestCase):
+    """The collector reads the same lines as src/trailers.py (merged in #17)."""
+
+    def test_agent_none_declares_a_person(self):
+        for v in ("none", "None", "human", "yok", "insan", "`none`"):
+            with self.subTest(v=v):
+                self.assertEqual(parse_author(f"Agent: {v}"), (None, True))
+        self.assertEqual(parse_author("Ajan: yok"), (None, True))
+        self.assertEqual(parse_author("Agent: nonesuch"), ("nonesuch", False))
+
+    def test_neden_is_a_default_cause_key(self):
+        self.assertEqual(parse_causes("Neden: #9"), {9})
+
+    def test_is_fix(self):
+        self.assertTrue(is_fix("", "Cause: #3"))
+        self.assertTrue(is_fix("", "Neden: bilinmiyor"))
+        self.assertTrue(is_fix('Revert "Add export"', ""))
+        self.assertTrue(is_fix("", "This reverts commit abc1234."))
+        self.assertFalse(is_fix("Add export", "See #3"))
+        self.assertFalse(is_fix("", "```\nCause: #3\n```"))
+
+    def test_human_and_bot_pull_requests_are_attributed_without_a_channel(self):
+        bot = pr(72, 30, body="")
+        bot["user"] = {"login": "renovate[bot]", "type": "Bot"}
+        prs = [pr(70, 30, body="Agent: none"), pr(71, 30, body="nothing"), bot, pr(73, 30, body="Agent: a")]
+        col = count_channels(prs, WINDOW)
+        self.assertEqual(list(col.channels), ["a"])
+        self.assertNotIn("none", col.channels)
+        self.assertEqual(col.unattributed_closed, 1)
+        self.assertEqual((col.quality.units_total, col.quality.units_attributed), (4, 3))
+        self.assertEqual(col.quality.window_days, 83)
+
+    def test_fix_linkage_feeds_data_sufficiency(self):
+        prs = [pr(80, 40, body="Agent: a"), pr(81, 30, body="Agent: none\nCause: #80"),
+               pr(82, 25, body="Agent: none\nNeden: bilinmiyor"), pr(83, 24, body="Agent: none\nCause: unknown"),
+               pr(84, 20, merged=False, body="Agent: none\nCause: #80")]       # not merged: not a fix here
+        q = count_channels(prs, WINDOW).quality
+        self.assertEqual((q.fixes_total, q.fixes_linked), (3, 1))
+
+    def test_insufficient_attribution_stops_a_rating(self):
+        prs = history_pulls(40, 4) + [pr(900 + i, 30, body="no line") for i in range(20)]
+        col = count_channels(prs, WINDOW)
+        r = rate_channel(col.channels["docs-helper"].history(), col.quality)
+        self.assertFalse(r.rated)
+        self.assertEqual(r.gaps, ("attribution",))
+        self.assertTrue(rate_channel(col.channels["docs-helper"].history()).rated)
 
 
 class TestChangeFromFiles(unittest.TestCase):

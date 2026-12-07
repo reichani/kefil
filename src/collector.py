@@ -23,16 +23,18 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from risk_engine import ChannelHistory
+from risk_engine import ChannelHistory, DataQuality
+from trailers import HUMAN_VALUES
 
-DEFAULT_AGENT_KEYS = ("Agent",)
-DEFAULT_CAUSE_KEYS = ("Cause",)
+DEFAULT_AGENT_KEYS = ("Agent", "Ajan")   # same defaults as src/trailers.py
+DEFAULT_CAUSE_KEYS = ("Cause", "Neden")
 AGENT_LABEL_PREFIX = "agent:"
 DEFAULT_DAYS = 90
 DEFAULT_HOLD_BACK = 7
 API = "https://api.github.com"
 MAX_PAGES = 100                # 100 pages x 100 pull requests = 10,000 closed PRs
 REVERT_RE = re.compile(r"\breverts\s+(?:([\w.-]+/[\w.-]+))?#(\d+)", re.I)
+REVERT_COMMIT_RE = re.compile(r"^[ \t]*This reverts commit [0-9a-f]{7,40}\b", re.M | re.I)
 REF_RE = re.compile(r"(?:\b([\w.-]+/[\w.-]+))?#(\d+)\b")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
 NAME_MAX = 64
@@ -64,22 +66,44 @@ def clean_name(raw: str) -> str | None:
     return name or None
 
 
-def parse_agent(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> str | None:
-    """Agent channel of a pull request: the first `Agent: <name>` line of its body
-    outside code blocks, otherwise a label `agent:<name>`. See clean_name."""
+def parse_author(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> tuple[str | None, bool]:
+    """(agent channel, declared human) of a pull request.
+
+    The first `Agent: <name>` line of its body outside code blocks, otherwise a
+    label `agent:<name>`. `Agent: none` (or human, yok, insan; src/trailers.py)
+    declares that a person made the change: no channel, but attributed."""
     if body:
         m = re.search(rf"^[ \t>*_-]*(?:{_key_pattern(agent_keys)})[*_]*[ \t]*:[*_]*[ \t]*([^\n\r]+?)[ \t*_]*$",
                       _without_code_blocks(body), flags=re.I | re.M)
         if m:
-            name = clean_name(m.group(1))
+            value = m.group(1).strip().strip("`*_ \t").strip()
+            if value.lower() in HUMAN_VALUES:
+                return None, True
+            name = clean_name(value)
             if name:
-                return name
+                return name, False
     for label in labels:
         if label.lower().startswith(AGENT_LABEL_PREFIX):
             name = clean_name(label[len(AGENT_LABEL_PREFIX):])
             if name:
-                return name
-    return None
+                return name, False
+    return None, False
+
+
+def parse_agent(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> str | None:
+    """Agent channel of a pull request, or None. See parse_author and clean_name."""
+    return parse_author(body, labels, agent_keys)[0]
+
+
+def is_fix(title: str | None, body: str | None, cause_keys=DEFAULT_CAUSE_KEYS) -> bool:
+    """A fix or revert, linked or not: any cause line (also `Cause: unknown`),
+    GitHub's revert lines, or a title starting 'Revert "' (src/trailers.py)."""
+    if (title or "").startswith('Revert "'):
+        return True
+    body = _without_code_blocks(body or "")
+    if re.search(rf"^[ \t>*_-]*(?:{_key_pattern(cause_keys)})[*_]*[ \t]*:", body, flags=re.I | re.M):
+        return True
+    return bool(REVERT_RE.search(body) or REVERT_COMMIT_RE.search(body))
 
 
 def parse_causes(body: str | None, cause_keys=DEFAULT_CAUSE_KEYS, repo: str | None = None) -> set[int]:
@@ -147,13 +171,16 @@ class Collection:
     channels: dict[str, ChannelCounts]
     unattributed_closed: int          # closed in the window with no agent line or label
     unmerged_fixes_ignored: int       # read pull requests closed without merging that name a cause
+    quality: DataQuality | None = None  # data sufficiency inputs (RISK-ENGINE.md, Data sufficiency)
 
 
 def _norm(pr: dict) -> dict:
     labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
     return {
         "number": int(pr["number"]),
+        "title": pr.get("title") or "",
         "body": pr.get("body") or "",
+        "bot": ((pr.get("user") or {}).get("type") == "Bot"),
         "labels": labels,
         "closed_at": parse_time(pr.get("closed_at")),
         "merged_at": parse_time(pr.get("merged_at")),
@@ -190,14 +217,26 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
             if target and target["merged_at"] is not None and target["merged_at"] <= p["merged_at"]:
                 escaped_numbers.add(n)
 
+    # Data sufficiency: fixes and reverts merged in the window, and how many name
+    # what they fix (RISK-ENGINE.md, Data sufficiency).
+    fixes_total = fixes_linked = 0
+    for p in items:
+        if window.contains(p["merged_at"]) and is_fix(p["title"], p["body"], cause_keys):
+            fixes_total += 1
+            if parse_causes(p["body"], cause_keys, repo) - {p["number"]}:
+                fixes_linked += 1
+
     channels: dict[str, ChannelCounts] = {}
-    unattributed = 0
+    unattributed = units_total = 0
     for p in sorted(items, key=lambda x: x["number"]):
         if not window.contains(p["closed_at"]):
             continue
-        agent = parse_agent(p["body"], p["labels"], agent_keys)
+        units_total += 1
+        agent, human = parse_author(p["body"], p["labels"], agent_keys)
         if agent is None:
-            unattributed += 1
+            # A bot account or `Agent: none` is attributed but has no channel name.
+            if not (human or p["bot"]):
+                unattributed += 1
             continue
         c = channels.setdefault(agent, ChannelCounts())
         c.closed += 1
@@ -206,7 +245,11 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
         elif p["number"] in escaped_numbers:
             c.escaped += 1
             c.escaped_numbers.append(p["number"])
-    return Collection(window, dict(sorted(channels.items())), unattributed, unmerged_fixes)
+    quality = DataQuality(
+        window_days=(window.end - window.start).days,
+        units_total=units_total, units_attributed=units_total - unattributed,
+        fixes_total=fixes_total, fixes_linked=fixes_linked)
+    return Collection(window, dict(sorted(channels.items())), unattributed, unmerged_fixes, quality)
 
 
 # ---------------------------------------------------------------------------

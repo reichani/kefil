@@ -29,10 +29,10 @@ inputs:
     default: "7"
   agent-keys:
     description: Comma-separated keywords of the agent line in pull-request descriptions.
-    default: Agent
+    default: Agent,Ajan
   cause-keys:
     description: Comma-separated keywords of the cause line in fix pull requests.
-    default: Cause
+    default: Cause,Neden
 
 outputs:
   decision:

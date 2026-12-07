@@ -16,9 +16,12 @@ Default: the last 90 days, holding back the most recent 7: `[now − 90 days, no
 
 ## Attribution: which channel a pull request belongs to
 
-1. The first line of the description of the form `Agent: <name>`, outside fenced code blocks. Markdown emphasis is ignored, so `**Agent:** name` and ``Agent: `name` `` also count. The keyword is case-insensitive and can be changed or extended with `--agent-keys` (for example `Agent,Ajan`). An unfilled placeholder in angle brackets (`Agent: <name>`) is not a name.
+The lines are the same ones `src/trailers.py` reads, so a team keeps the convention it already uses.
+
+1. The first line of the description of the form `Agent: <name>` or `Ajan: <name>`, outside fenced code blocks. Markdown emphasis is ignored, so `**Agent:** name` and ``Agent: `name` `` also count. The keywords are case-insensitive and can be changed with `--agent-keys` (default `Agent,Ajan`). An unfilled placeholder in angle brackets (`Agent: <name>`) is not a name. `Agent: none` (or `human`, `yok`, `insan`) declares that a person made the change: no channel, but attributed.
 2. Otherwise a label `agent:<name>`.
-3. Otherwise the pull request is human work (or unattributed agent work). It is not rated and is reported as a separate count, so that missing agent lines are visible.
+3. Otherwise, a pull request opened by a bot account (GitHub user type `Bot`) is attributed but has no channel name; give such a bot an agent line or label to rate it.
+4. Otherwise the pull request is unattributed. It is not rated and is reported as a separate count, so that missing agent lines are visible; too many of them stop every channel from being rated (see Data sufficiency below).
 
 Channel names are cleaned before use: lower case, only letters, digits and `. _ / -` (any other run of characters becomes `-`), at most 64 characters. The name comes from text the pull-request author controls, and Kefil prints it in a comment and a workflow output; cleaning means it can never mention a person or team, close a code span or break an output line.
 
@@ -30,7 +33,7 @@ Channel names are cleaned before use: lower case, only letters, digits and `. _ 
 | caught | Of those, the ones closed without merging. A pull request sent back in review and merged later is merged, not caught |
 | escaped | Of the merged ones, those named by a later **merged** pull request as its cause |
 
-A pull request names a cause with a line `Cause: #NNN` (several numbers allowed: `Cause: #12, #15`; keyword changeable with `--cause-keys`), or with the line `Reverts owner/repo#NNN` that GitHub writes into revert pull requests. A reference qualified with another repository (`other/lib#12`) is not a cause in this one. Lines inside fenced code blocks are ignored.
+A pull request names a cause with a line `Cause: #NNN` or `Neden: #NNN` (several numbers allowed: `Cause: #12, #15`; keywords changeable with `--cause-keys`, default `Cause,Neden`), or with the line `Reverts owner/repo#NNN` that GitHub writes into revert pull requests. A reference qualified with another repository (`other/lib#12`) is not a cause in this one. Lines inside fenced code blocks are ignored.
 
 A cause counts only if:
 
@@ -39,6 +42,18 @@ A cause counts only if:
 - the named pull request is not the fixing pull request itself.
 
 An escape belongs to the channel that introduced the defect, not to the channel that fixed it, and is counted once however many fixes name it. These rules keep the engine's invariants: `caught ≤ closed` and `escaped ≤ merged`.
+
+## Data sufficiency
+
+The collector also measures the inputs of the engine's data-sufficiency check ([RISK-ENGINE.md](RISK-ENGINE.md#data-sufficiency)), for the whole repository in the window, and passes them to the engine:
+
+| Input | Rule |
+|---|---|
+| window_days | Length of the measured window: `days − hold-back` (83 by default) |
+| units_total, units_attributed | Pull requests closed in the window, and those with an agent line or label, `Agent: none`, or a bot account |
+| fixes_total, fixes_linked | Fixes and reverts merged in the window (any cause line, also `Cause: unknown`; GitHub's revert lines or a title starting `Revert "`), and those whose cause line or revert line names a pull request of this repository |
+
+If a share falls below its threshold, no channel is rated (NR) and the comment says what is missing.
 
 ## Rating a pull request (`pr`)
 

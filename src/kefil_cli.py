@@ -25,7 +25,7 @@ from collector import (DEFAULT_AGENT_KEYS, DEFAULT_CAUSE_KEYS, DEFAULT_DAYS, DEF
                        APIError, ChannelCounts, CollectorError, GitHub, Window, change_from_files,
                        count_channels, parse_agent)
 from plain_language import MESSAGES, render_comment  # noqa: E402
-from risk_engine import MIN_RATED, evaluate_pr, rate_channel  # noqa: E402
+from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
 MARKER = "<!-- kefil:pr-comment -->"
 FAIL_ON = {
@@ -60,7 +60,7 @@ def _load_input(path: str) -> list[dict]:
 def _channel_rows(collection) -> list[dict]:
     rows = []
     for name, c in collection.channels.items():
-        r = rate_channel(c.history())
+        r = rate_channel(c.history(), collection.quality)
         rows.append({
             "channel": name, "closed": c.closed, "merged": c.closed - c.caught,
             "caught": c.caught, "escaped": c.escaped,
@@ -69,6 +69,7 @@ def _channel_rows(collection) -> list[dict]:
             "pd_fail_mean": round(r.pd_fail.mean, 4),
             "pd_fail_up95": round(r.pd_fail.upper95, 4),
             "rated": r.rated,
+            "gaps": ",".join(r.gaps),
         })
     return rows
 
@@ -93,6 +94,7 @@ def cmd_channels(args, gh_factory) -> int:
     if args.format == "json":
         print(json.dumps({"window": {"start": col.window.start.isoformat(), "end": col.window.end.isoformat()},
                           "channels": rows, "unattributed_closed": col.unattributed_closed,
+                          "data_quality": vars(col.quality),
                           "unmerged_fixes_ignored": col.unmerged_fixes_ignored}, indent=2))
         return 0
     if args.format == "csv":
@@ -112,7 +114,11 @@ def cmd_channels(args, gh_factory) -> int:
             print(f"| `{r['channel']}` | {r['closed']} | {r['caught']} | {r['escaped']} | {_pct(r['pd_defect_mean'])} "
                   f"| {_pct(r['pd_escape_up95'])} | {_pct(r['pd_fail_mean'])} | {_pct(r['pd_fail_up95'])} "
                   f"| {'yes' if r['rated'] else f'no (NR, < {MIN_RATED})'} |")
-    print(f"\nClosed without an agent line or label (not rated): {col.unattributed_closed}")
+    q = col.quality
+    print(f"\nClosed without an agent line, label or bot account (unattributed): {col.unattributed_closed} of {q.units_total}")
+    print(f"Fixes and reverts merged in the window linked to a cause: {q.fixes_linked} of {q.fixes_total}")
+    for g in data_gaps(q):
+        print(f"Information insufficient, no channel is rated: {gap_reason(g, q)}")
     if col.unmerged_fixes_ignored:
         print(f"Fixes closed without merging that name a cause (not counted): {col.unmerged_fixes_ignored}")
     return 0
@@ -155,11 +161,11 @@ def cmd_pr(args, gh_factory) -> int:
     counts = col.channels.get(agent, ChannelCounts())
     history = counts.history()
     change = change_from_files(gh.pull_files(args.number))
-    result = evaluate_pr(history, change)
+    result = evaluate_pr(history, change, quality=col.quality)
 
     header = (f"{MARKER}\n<sub>Agent channel `{agent}` · {_window_text(window)} · "
               f"closed {history.closed}, caught {history.caught}, escaped {history.escaped}</sub>\n\n")
-    comment = header + render_comment(history, change, langs)
+    comment = header + render_comment(history, change, langs, col.quality)
     print(comment)
     _write_summary(comment)
     _write_outputs(decision=result.decision, rating=result.rating, agent=agent)
@@ -188,9 +194,9 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--hold-back", type=int, default=DEFAULT_HOLD_BACK,
                         help=f"most recent days left out so late fixes can surface (default {DEFAULT_HOLD_BACK})")
         sp.add_argument("--agent-keys", default=",".join(DEFAULT_AGENT_KEYS),
-                        help="comma-separated keywords of the agent line (default: Agent)")
+                        help="comma-separated keywords of the agent line (default: Agent,Ajan)")
         sp.add_argument("--cause-keys", default=",".join(DEFAULT_CAUSE_KEYS),
-                        help="comma-separated keywords of the cause line (default: Cause)")
+                        help="comma-separated keywords of the cause line (default: Cause,Neden)")
         sp.add_argument("--input", help="read closed pull requests from this JSON file instead of the API")
 
     ch = sub.add_parser("channels", help="counts and PD for every agent channel")
