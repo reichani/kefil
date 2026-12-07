@@ -51,6 +51,8 @@ Ajan 30'a ulaşana kadar:
 
 Ajan 30 kapanan PR'a ulaştığında Kefil onu derecelendirir.
 
+Bazen geçmiş yeterince uzundur ama arkasındaki bilgi eksiktir: Kefil hangi işi ajanın yaptığını ya da hangi düzeltmenin onun değişikliğini onardığını ayırt edemez. O zaman "Bu ajanı derecelendirmek için bilgi yeterli değil" der ve neyin eksik olduğunu yazar. Çözüm çoğunlukla tek satırdır: her ajan PR'ında bir `Ajan:` (ya da `Agent:`) satırı, her düzeltmede bir `Neden: #NNN` (ya da `Cause: #NNN`) satırı. O zamana kadar ajanı derecesiz sayın.
+
 <a id="block"></a>
 ## Durdur (BLOCK)
 

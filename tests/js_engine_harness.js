@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Reads {"channels": [[closed, caught, escaped], ...], "changes": [[label, files, lines, cvss], ...]}
+// Reads {"channels": [[closed, caught, escaped], ...], "changes": [[label, files, lines, cvss], ...],
+//        "quality": [{label, history, fields, change: [files, lines, cvss]}, ...]}
 // on stdin and prints the browser engine's constants and outputs as JSON, in
 // the same shape as scripts/make_golden.py. Used by tests/test_js_engine.py.
 "use strict";
@@ -30,11 +31,22 @@ process.stdin.on("end", () => {
     JEFFREYS_A: K.JEFFREYS_A, JEFFREYS_B: K.JEFFREYS_B, UPPER_QUANTILE: K.UPPER_QUANTILE, MIN_RATED: K.MIN_RATED,
     SIZE_REF_LINES: K.SIZE_REF_LINES, FILES_REF: K.FILES_REF, NO_TEST_PENALTY: K.NO_TEST_PENALTY,
     CRITICAL_CVSS: K.CRITICAL_CVSS,
+    MIN_WINDOW_DAYS: K.MIN_WINDOW_DAYS, MIN_ATTRIBUTION_PCT: K.MIN_ATTRIBUTION_PCT,
+    MIN_CAUSE_LINKED_PCT: K.MIN_CAUSE_LINKED_PCT,
     RATING_BANDS: K.RATING_BANDS.map(([u, r]) => [u === Infinity ? null : u, r]),
     DECISION_BY_RATING: K.DECISION_BY_RATING,
     DEFAULT_PATH_CLASSES: K.DEFAULT_PATH_CLASSES,
     BLOCKING_CLASSES: [...K.BLOCKING_CLASSES].sort(),
     TEST_PATTERNS: K.TEST_PATTERNS, DOC_PATTERNS: K.DOC_PATTERNS,
   };
-  process.stdout.write(JSON.stringify({ constants, channels, pull_requests: prs }));
+  const quality = (spec.quality || []).map(({ label, history: [c, k, e], fields, change }) => {
+    const h = K.channelHistory(c, k, e);
+    const ch = K.rateChannel(h, fields);
+    const r = K.evaluatePr(h, { files: change[0], lines_changed: change[1], new_dependency_cvss: change[2] }, undefined, fields);
+    return {
+      case: label, history: [c, k, e], quality: fields, rated: ch.rated, gaps: ch.gaps,
+      decision: r.decision, rating: r.rating, expected_loss: r.expected_loss, reasons: r.reasons,
+    };
+  });
+  process.stdout.write(JSON.stringify({ constants, channels, pull_requests: prs, quality }));
 });

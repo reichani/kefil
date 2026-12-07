@@ -11,7 +11,7 @@ This document is the specification of `src/risk_engine.py`. Every number the eng
 
 ## Channel layer
 
-Counts for one agent channel in the window: `closed`, `caught` (closed without merge; a unit sent back and merged later counts as merged), `escaped` (merged, later reverted or fixed, linked with `Cause: #NNN`). `merged = closed − caught`.
+Counts for one agent channel in the window: `closed`, `caught` (closed without merge; a unit sent back and merged later counts as merged), `escaped` (merged, later reverted or fixed, linked with `Cause: #NNN` or `Neden: #NNN`, or by GitHub's own revert pull request; see `src/trailers.py`). `merged = closed − caught`.
 
 All rates use the Jeffreys prior Beta(0.5, 0.5). For `k` events in `n` trials the posterior is Beta(k + 0.5, n − k + 0.5); the engine reports its mean and its 95% quantile (upper bound).
 
@@ -20,6 +20,18 @@ All rates use the Jeffreys prior Beta(0.5, 0.5). For `k` events in `n` trials th
 - PD fail = rate of `caught + escaped` in `closed`.
 
 A channel with fewer than 30 closed pull requests is not rated (NR).
+
+### Data sufficiency
+
+Enough counts are not the same as complete counts. Missing information does not stop the calculation; it makes the agent look safer than it is, because unattributed work and unlinked fixes drop out of the counts. So, when it is measured, Kefil checks three things before it rates a channel. A channel that falls short is not rated (NR), with the reason and how to fill the gap.
+
+| Check | Measured as | Starting threshold | Why this value |
+|---|---|---|---|
+| Window | Days in the measured window, after the hold-back period | at least 60 | Late escapes need time to show; 90 days with 7 held back is recommended, 60 is the floor |
+| Attribution | Of all closed units in the repository or process in the window, the share whose author kind is known: a bot account, or an `Agent:` / `Ajan:` line (`Agent: none` declares a person) | at least 80% | With 80% attributed, a channel's closed count can be understated by at most a quarter (1 / 0.8 = 1.25) |
+| Cause links | Of the fix and revert units merged in the window, the share that names the unit it fixes (`Cause:` / `Neden:` line or a GitHub revert) | at least 50% | Escapes are rare and weigh most; below half linked, the unlinked fixes could more than double the escape count |
+
+Shares are compared in whole numbers (`attributed × 100 ≥ 80 × total`), so 12 of 15 passes exactly. A measure that was not taken is not checked: counts typed into the calculator are taken as they are. With no fixes in the window there is nothing to link, and the cause check passes. The thresholds are starting values, to be revisited after the first two pilots.
 
 ## Pull-request layer
 
@@ -62,7 +74,7 @@ Paths are compared in lower case after resolving `./`, `..`, repeated slashes an
 Decisions are applied in this order. Kefil never recommends merging without a human.
 
 1. **BLOCK** if the pull request adds a dependency with a known vulnerability of CVSS 9.0 or higher, or if an agent changes an R4 path. The rating is still reported but does not decide.
-2. **HUMAN_REVIEW_REQUIRED** if the channel is not rated (fewer than 30 closed pull requests). No rating is given.
+2. **HUMAN_REVIEW_REQUIRED** if the channel is not rated (fewer than 30 closed pull requests, or a data sufficiency check failed). No rating is given.
 3. Otherwise by rating: AAA and AA → **LIGHT_REVIEW**; A and BBB → **STANDARD_REVIEW**; BB, B, C and D → **STRICT_HUMAN_GATE**.
 
 The bands and decisions are starting values. They are meant to be reviewed after four weeks of advisory use, in which Kefil comments but does not fail checks.

@@ -56,7 +56,7 @@ Small organizations have little data, and zero observed escapes is not proof of 
 | Order | Condition | Decision |
 |---|---|---|
 | 1 | The change touches an R4 path (CI and repository control such as workflows and CODEOWNERS, secrets and key files) or adds a dependency with CVSS 9.0 or higher | BLOCK |
-| 2 | The channel is not rated (NR) | HUMAN_REVIEW_REQUIRED |
+| 2 | The channel is not rated (NR): too little history, or information too incomplete to trust the counts | HUMAN_REVIEW_REQUIRED |
 | 3 | Rating AAA or AA | LIGHT_REVIEW |
 | 3 | Rating A or BBB | STANDARD_REVIEW |
 | 3 | Rating BB, B, C or D | STRICT_HUMAN_GATE |
@@ -66,8 +66,9 @@ Kefil never merges anything. It tells a person how much care a change needs, and
 ## What Kefil needs from your repository
 
 - Pull-request history, read through the GitHub API.
-- An `Agent: <name>` line in each agent-authored pull request (or a label `agent:<name>`), so work can be attributed to the right channel. Pull requests without one are treated as human work and not rated.
-- A `Cause: #NNN` line in each fix pull request, pointing to the pull request that introduced the problem. This is how an escape is counted. Revert pull requests made with GitHub's Revert button are linked automatically.
+- A way to tell which agent made each pull request: a bot account, an `Agent: <name>` line or a label `agent:<name>`. Kefil also reads `Ajan:`, so a team does not have to change the convention it already uses; `Agent: none` declares that a person made the change. Pull requests without any of these are not rated and are counted as unattributed.
+- A way to tell what each fix fixes: a `Cause: #NNN` (or `Neden: #NNN`) line in the fix pull request, or GitHub's own revert pull request. This is how an escape is counted.
+- Kefil checks that this information is complete enough before it rates a channel (at least 80% of work attributed, at least half of fixes linked, a window of at least 60 days). If it is not, the channel is reported as not rated, with what is missing and how to fill it in. See [data sufficiency](docs/RISK-ENGINE.md#data-sufficiency).
 - A short record of your agents: who owns each one, where it can write and how its work is checked. Until Kefil collects this itself, it is drawn up as an agent map with the team.
 
 ## Status
@@ -100,7 +101,7 @@ Agent: docs-helper
 Cause: #123
 ```
 
-A label `agent:docs-helper` works too, and reverts made with GitHub's Revert button are linked automatically. Pull requests without an agent line are treated as human work and not rated. Lines inside code blocks and unfilled placeholders such as `Agent: <name>` are ignored, so a pull-request template can show the format safely.
+A label `agent:docs-helper` works too, `Ajan:` and `Neden:` are read as well, and reverts made with GitHub's Revert button are linked automatically. Mark a person's pull request with `Agent: none`; pull requests with no line at all are not rated and are counted as unattributed, which can stop a channel from being rated (see data sufficiency above). Lines inside code blocks and unfilled placeholders such as `Agent: <name>` are ignored, so a pull-request template can show the format safely.
 
 **2. See your agents' history** from any computer with Python 3.10 or later (`python3 --version`):
 
@@ -118,7 +119,7 @@ This prints, for each agent channel over the last 90 days (the newest 7 left out
 python3 kefil/src/kefil_cli.py pr --repo your-org/your-repo --number 42
 ```
 
-Add `--format json` or `--format csv` to `channels` for a table, `--agent-keys Agent,Ajan` if your agents write the line in another language, and `--help` for every option. `--input prs.json` reads the history from a JSON list of pull requests (GitHub API format) instead of the API; `--repo` is still required, and `pr` still reads the pull request being rated and its files from the API.
+Add `--format json` or `--format csv` to `channels` for a table, `--agent-keys` and `--cause-keys` if your agents write the lines with other keywords (default `Agent,Ajan` and `Cause,Neden`), and `--help` for every option. `--input prs.json` reads the history from a JSON list of pull requests (GitHub API format) instead of the API; `--repo` is still required, and `pr` still reads the pull request being rated and its files from the API.
 
 **3. Comment on every agent pull request.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml` in your repository. From the next pull request on, Kefil comments with a review decision and keeps that one comment up to date as the pull request changes. It uses the workflow's own token, needs `pull-requests: write`, and does not fail checks (`fail-on: never`) until you choose `block` or `strict`; in that mode even a GitHub outage or rate limit only produces a warning. For pull requests from forks, which get a read-only token, the result is shown in the job summary instead of a comment. It uses the runner's Python 3.10 or later and installs Python 3.12 only if none is found (which then stays first on the job's PATH). If your organization allows only selected actions, add `reichani/kefil` to the allowed list. For production, pin `reichani/kefil@` to a full commit SHA.
 
@@ -189,6 +190,7 @@ Where things are:
 | Path | What it is |
 |---|---|
 | `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
+| `src/trailers.py` | Reads the agent and cause lines a team already writes (`Agent:`/`Ajan:`, `Cause:`/`Neden:`) and GitHub revert pull requests. |
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
 | `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
 | `src/kefil_cli.py` | Command line: `channels` (history per agent) and `pr` (rate one pull request, optionally post the comment). |
