@@ -38,6 +38,11 @@
       "reason.cvss": "A new dependency has a critical vulnerability (CVSS {cvss}).",
       "reason.r4": "It touches automation, repository control or secrets.",
       "reason.nr": "This agent has {closed} closed pull requests in the period; a rating needs at least {min}.",
+      "title.NR_DATA": "Not enough information to rate this agent",
+      "action.NR_DATA": "Kefil is missing information it needs for a reliable rating. Someone should read every change until it is filled in.",
+      "reason.gap.window": "The period is {days} days; at least {min} are needed so that problems found later can show.",
+      "reason.gap.attribution": "Only {part} of {total} closed pieces of work in the period can be tied to who made them; at least {pct}% are needed. An Agent: or Ajan: line in each agent pull request fixes this.",
+      "reason.gap.causes": "Only {part} of {total} fixes say which change they fix; at least {pct}% are needed. A Cause: or Neden: line in each fix pull request fixes this.",
       "reason.r3": "It touches a sensitive area: sign-in, payments, database migrations or infrastructure.",
       "reason.notests": "Code changes, but no test was added or changed.",
       "reason.history": "About {mean} in every 100 of this agent's pull requests are sent back in review or need a fix later; {up} at worst.",
@@ -71,6 +76,11 @@
       "reason.cvss": "Yeni bir bağımlılıkta kritik güvenlik açığı var (CVSS {cvss}).",
       "reason.r4": "Otomasyona, repo denetim dosyalarına ya da gizli anahtarlara dokunuyor.",
       "reason.nr": "Bu ajanın bu dönemde {closed} kapanan PR'ı var; derece için en az {min} gerekir.",
+      "title.NR_DATA": "Bu ajanı derecelendirmek için bilgi yeterli değil",
+      "action.NR_DATA": "Kefil'in güvenilir bir derece için gereken bilgisi eksik. Bilgi tamamlanana kadar her değişikliği bir kişi okumalı.",
+      "reason.gap.window": "Dönem {days} gün; sonradan çıkan sorunların görünmesi için en az {min} gün gerekir.",
+      "reason.gap.attribution": "Dönemde sonuçlanan {total} işten yalnız {part} tanesinin kimin yaptığı belli; en az %{pct} gerekir. Ajan PR'larına Agent: ya da Ajan: satırı eklemek bunu çözer.",
+      "reason.gap.causes": "{total} düzeltmeden yalnız {part} tanesi hangi değişikliği düzelttiğini söylüyor; en az %{pct} gerekir. Düzeltme PR'larına Cause: ya da Neden: satırı eklemek bunu çözer.",
       "reason.r3": "Hassas bir alana dokunuyor: giriş, ödeme, veritabanı geçişi ya da altyapı.",
       "reason.notests": "Kod değişiyor ama test eklenmemiş ya da değişmemiş.",
       "reason.history": "Bu ajanın her 100 PR'ından yaklaşık {mean} tanesi incelemede geri dönüyor ya da sonradan düzeltme istiyor; en kötü durumda {up} tanesi.",
@@ -102,12 +112,21 @@
     return n >= 1 ? String(n) : MESSAGES[lang].fewer_than_one;
   }
 
-  function explain(history, change, lang) {
+  function gapText(m, gap, quality) {
+    var q = K.dataQuality(quality);
+    if (gap === "window") return format(m["reason.gap.window"], { days: q.window_days, min: K.MIN_WINDOW_DAYS });
+    if (gap === "attribution") {
+      return format(m["reason.gap.attribution"], { part: q.units_attributed, total: q.units_total, pct: K.MIN_ATTRIBUTION_PCT });
+    }
+    return format(m["reason.gap.causes"], { part: q.fixes_linked, total: q.fixes_total, pct: K.MIN_CAUSE_LINKED_PCT });
+  }
+
+  function explain(history, change, lang, quality) {
     lang = lang || "en";
     if (!MESSAGES[lang]) throw new Error("unsupported language: " + lang);
     var m = MESSAGES[lang];
-    var r = K.evaluatePr(history, change);
-    var channel = K.rateChannel(history);
+    var r = K.evaluatePr(history, change, undefined, quality);
+    var channel = K.rateChannel(history, quality);
     var cls = K.pathClass(change.files)[0];
     var cvss = change.new_dependency_cvss || [];
     var critical = cvss.filter(function (c) { return c >= K.CRITICAL_CVSS; });
@@ -115,7 +134,8 @@
     var candidates = [];
     if (critical.length) candidates.push(format(m["reason.cvss"], { cvss: fixed(Math.max.apply(null, critical), 1) }));
     if (cls === "R4") candidates.push(m["reason.r4"]);
-    if (!channel.rated) candidates.push(format(m["reason.nr"], { closed: history.closed, min: K.MIN_RATED }));
+    if (history.closed < K.MIN_RATED) candidates.push(format(m["reason.nr"], { closed: history.closed, min: K.MIN_RATED }));
+    channel.gaps.forEach(function (g) { candidates.push(gapText(m, g, quality)); });
     if (cls === "R3") candidates.push(m["reason.r3"]);
     if (K.testsMissing(change.files)) candidates.push(m["reason.notests"]);
     if (channel.rated) {
@@ -130,12 +150,14 @@
       large: r.ead >= LARGE_EAD ? m.large : ""
     }));
 
+    // A channel with enough history but missing information gets its own title.
+    var key = r.decision === "HUMAN_REVIEW_REQUIRED" && history.closed >= K.MIN_RATED ? "NR_DATA" : r.decision;
     return {
       lang: lang,
       decision: r.decision,
       rating: r.rating,
-      title: m["title." + r.decision],
-      action: m["action." + r.decision],
+      title: m["title." + key],
+      action: m["action." + key],
       reasons: candidates.slice(0, MAX_REASONS),
       details: [
         [m.rating, r.rating],

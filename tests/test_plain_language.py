@@ -19,7 +19,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from plain_language import GUIDE_ANCHOR, MESSAGES, explain, render_comment, render_markdown  # noqa: E402
-from risk_engine import ChannelHistory, PullRequestChange  # noqa: E402
+from risk_engine import ChannelHistory, DataQuality, PullRequestChange  # noqa: E402
 
 NODE = shutil.which("node")
 REQUIRE = os.environ.get("KEFIL_REQUIRE_NODE") == "1"
@@ -47,6 +47,18 @@ class TestExplanation(unittest.TestCase):
         self.assertEqual(e["decision"], "HUMAN_REVIEW_REQUIRED")
         self.assertIn("20 closed pull requests", e["reasons"][0])
         self.assertIn("at least 30", e["reasons"][0])
+
+    def test_missing_information_gets_its_own_title_and_says_how_to_fix_it(self):
+        q = DataQuality(window_days=90, units_total=100, units_attributed=62, fixes_total=4, fixes_linked=1)
+        e = explain(GOOD, PullRequestChange(["src/a.py", "tests/test_a.py"], 30), "tr", q)
+        self.assertEqual(e["decision"], "HUMAN_REVIEW_REQUIRED")
+        self.assertEqual(e["title"], MESSAGES["tr"]["title.NR_DATA"])
+        self.assertIn("100 işten yalnız 62", e["reasons"][0])
+        self.assertIn("Ajan:", e["reasons"][0])
+        self.assertIn("Neden:", e["reasons"][1])
+        e = explain(NEW, PullRequestChange(["src/a.py", "tests/test_a.py"], 30), "en", DataQuality(window_days=30))
+        self.assertEqual(e["title"], MESSAGES["en"]["title.HUMAN_REVIEW_REQUIRED"])
+        self.assertEqual(len([r for r in e["reasons"] if "30 days" in r]), 1)
 
     def test_missing_tests_is_named(self):
         e = explain(WEAK, PullRequestChange(["src/core/engine.py"], 120), "en")
@@ -100,6 +112,11 @@ process.stdin.on("end", () => {
         out.push({ explanation: ex, markdown: X.renderMarkdown(ex) });
       }
     }
+    for (const q of spec.quality) {
+      const [c, k, e] = q.history;
+      const ex = X.explain(K.channelHistory(c, k, e), { files: q.change[0], lines_changed: q.change[1], new_dependency_cvss: q.change[2] }, lang, q.fields);
+      out.push({ explanation: ex, markdown: X.renderMarkdown(ex) });
+    }
   }
   process.stdout.write(JSON.stringify({ messages: X.MESSAGES, out }));
 });
@@ -113,8 +130,11 @@ class TestBrowserExplanationEqualsPython(unittest.TestCase):
                 self.fail("KEFIL_REQUIRE_NODE=1 but node was not found")
             self.skipTest("node not installed")
         gen = _generator()
+        quality = [(label, h, fields, gen.quality_change(label)) for label, h, fields in gen.QUALITY_CASES]
         spec = {"channels": gen.CHANNELS,
-                "changes": [[label, files, lines, cvss] for label, files, lines, cvss in gen.CHANGES]}
+                "changes": [[label, files, lines, cvss] for label, files, lines, cvss in gen.CHANGES],
+                "quality": [{"history": list(h), "fields": f, "change": [ch.files, ch.lines_changed, ch.new_dependency_cvss]}
+                            for _l, h, f, ch in quality]}
         res = subprocess.run([NODE, "-e", JS, ROOT], input=json.dumps(spec),
                              capture_output=True, text=True, check=True, timeout=60)
         js = json.loads(res.stdout)
@@ -128,6 +148,12 @@ class TestBrowserExplanationEqualsPython(unittest.TestCase):
                         self.assertEqual(js["out"][i]["explanation"], py)
                         self.assertEqual(js["out"][i]["markdown"], render_markdown(py))
                     i += 1
+            for label, h, fields, ch in quality:
+                py = explain(ChannelHistory(*h), ch, lang, DataQuality(**fields))
+                with self.subTest(lang=lang, quality=label):
+                    self.assertEqual(js["out"][i]["explanation"], py)
+                    self.assertEqual(js["out"][i]["markdown"], render_markdown(py))
+                i += 1
 
 
 if __name__ == "__main__":

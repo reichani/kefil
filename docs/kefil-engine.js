@@ -24,6 +24,11 @@
   var NO_TEST_PENALTY = 0.10;
   var CRITICAL_CVSS = 9.0;
 
+  // Data sufficiency, as in Python (integers so the comparison is exact).
+  var MIN_WINDOW_DAYS = 60;
+  var MIN_ATTRIBUTION_PCT = 80;
+  var MIN_CAUSE_LINKED_PCT = 50;
+
   var RATING_BANDS = [
     [0.02, "AAA"], [0.04, "AA"], [0.07, "A"], [0.12, "BBB"],
     [0.20, "BB"], [0.32, "B"], [0.45, "C"], [Infinity, "D"]
@@ -131,11 +136,53 @@
     return { closed: closed, caught: caught, escaped: escaped, merged: closed - caught };
   }
 
+  function given(x) { return x !== undefined && x !== null; }
+
+  // Optional information about how complete the counts are; what is missing is not checked.
+  function dataQuality(q) {
+    q = q || {};
+    var out = {
+      window_days: given(q.window_days) ? q.window_days : null,
+      units_total: given(q.units_total) ? q.units_total : null,
+      units_attributed: given(q.units_attributed) ? q.units_attributed : null,
+      fixes_total: given(q.fixes_total) ? q.fixes_total : null,
+      fixes_linked: given(q.fixes_linked) ? q.fixes_linked : null
+    };
+    [["units_attributed", "units_total"], ["fixes_linked", "fixes_total"]].forEach(function (pair) {
+      var part = out[pair[0]], whole = out[pair[1]];
+      if ((part === null) !== (whole === null)) throw new Error(pair[0] + " and " + pair[1] + " must be given together");
+      if (part !== null && !(part >= 0 && part <= whole)) throw new Error("0 <= " + pair[0] + " <= " + pair[1]);
+    });
+    if (out.window_days !== null && out.window_days < 0) throw new Error("window_days must be non-negative");
+    return out;
+  }
+
+  function dataGaps(q) {
+    if (!q) return [];
+    q = dataQuality(q);
+    var gaps = [];
+    if (q.window_days !== null && q.window_days < MIN_WINDOW_DAYS) gaps.push("window");
+    if (q.units_total && q.units_attributed * 100 < MIN_ATTRIBUTION_PCT * q.units_total) gaps.push("attribution");
+    if (q.fixes_total && q.fixes_linked * 100 < MIN_CAUSE_LINKED_PCT * q.fixes_total) gaps.push("causes");
+    return gaps;
+  }
+
+  function gapReason(gap, q) {
+    q = dataQuality(q);
+    if (gap === "window") return "window is " + q.window_days + " days (< " + MIN_WINDOW_DAYS + ")";
+    if (gap === "attribution") {
+      return q.units_attributed + " of " + q.units_total + " closed units have a known author (< " + MIN_ATTRIBUTION_PCT + "%)";
+    }
+    return q.fixes_linked + " of " + q.fixes_total + " fixes are linked to a cause (< " + MIN_CAUSE_LINKED_PCT + "%)";
+  }
+
   // Channel layer --------------------------------------------------------------
 
-  function rateChannel(h) {
+  function rateChannel(h, quality) {
+    var gaps = dataGaps(quality);
     return {
-      rated: h.closed >= MIN_RATED,
+      rated: h.closed >= MIN_RATED && gaps.length === 0,
+      gaps: gaps,
       pd_defect: jeffreys(h.caught, h.closed),
       pd_escape: h.merged > 0 ? jeffreys(h.escaped, h.merged) : null,
       pd_fail: jeffreys(h.caught + h.escaped, h.closed)
@@ -220,8 +267,8 @@
 
   function fmt1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
 
-  function evaluatePr(history, change, classes) {
-    var channel = rateChannel(history);
+  function evaluatePr(history, change, classes, quality) {
+    var channel = rateChannel(history, quality);
     var ead = exposure(change);
     var pc = pathClass(change.files, classes);
     var cls = pc[0], lgd = pc[1];
@@ -240,7 +287,8 @@
       return Object.assign(out, { decision: "BLOCK", rating: rating, expected_loss: el, reasons: reasons });
     }
     if (!channel.rated) {
-      reasons.push("channel has " + history.closed + " closed PRs (< " + MIN_RATED + "); not rated");
+      if (history.closed < MIN_RATED) reasons.push("channel has " + history.closed + " closed PRs (< " + MIN_RATED + "); not rated");
+      channel.gaps.forEach(function (g) { reasons.push("information insufficient: " + gapReason(g, quality)); });
       return Object.assign(out, { decision: "HUMAN_REVIEW_REQUIRED", rating: "NR", expected_loss: null, reasons: reasons });
     }
     return Object.assign(out, { decision: DECISION_BY_RATING[rating], rating: rating, expected_loss: el, reasons: reasons });
@@ -249,10 +297,13 @@
   return {
     JEFFREYS_A: JEFFREYS_A, JEFFREYS_B: JEFFREYS_B, UPPER_QUANTILE: UPPER_QUANTILE, MIN_RATED: MIN_RATED,
     SIZE_REF_LINES: SIZE_REF_LINES, FILES_REF: FILES_REF, NO_TEST_PENALTY: NO_TEST_PENALTY,
-    CRITICAL_CVSS: CRITICAL_CVSS, RATING_BANDS: RATING_BANDS, DECISION_BY_RATING: DECISION_BY_RATING,
+    CRITICAL_CVSS: CRITICAL_CVSS,
+    MIN_WINDOW_DAYS: MIN_WINDOW_DAYS, MIN_ATTRIBUTION_PCT: MIN_ATTRIBUTION_PCT, MIN_CAUSE_LINKED_PCT: MIN_CAUSE_LINKED_PCT,
+    RATING_BANDS: RATING_BANDS, DECISION_BY_RATING: DECISION_BY_RATING,
     DEFAULT_PATH_CLASSES: DEFAULT_PATH_CLASSES, BLOCKING_CLASSES: BLOCKING_CLASSES,
     TEST_PATTERNS: TEST_PATTERNS, DOC_PATTERNS: DOC_PATTERNS,
-    jeffreys: jeffreys, channelHistory: channelHistory, rateChannel: rateChannel,
+    jeffreys: jeffreys, channelHistory: channelHistory, dataQuality: dataQuality, dataGaps: dataGaps,
+    rateChannel: rateChannel,
     pathClass: pathClass, testsMissing: testsMissing, exposure: exposure, ratingFor: ratingFor,
     evaluatePr: evaluatePr
   };

@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import math
 
-from risk_engine import (CRITICAL_CVSS, DOC_PATTERNS, MIN_RATED, TEST_PATTERNS, ChannelHistory,
-                         PullRequestChange, _match, evaluate_pr, path_class, rate_channel)
+from risk_engine import (CRITICAL_CVSS, DOC_PATTERNS, MIN_ATTRIBUTION_PCT, MIN_CAUSE_LINKED_PCT, MIN_RATED,
+                         MIN_WINDOW_DAYS, TEST_PATTERNS, ChannelHistory, DataQuality, PullRequestChange, _match,
+                         evaluate_pr, path_class, rate_channel)
 
 GUIDE_URL = {
     "en": "https://github.com/reichani/kefil/blob/main/docs/GUIDE.md",
@@ -49,6 +50,11 @@ MESSAGES = {
         "reason.cvss": "A new dependency has a critical vulnerability (CVSS {cvss}).",
         "reason.r4": "It touches automation, repository control or secrets.",
         "reason.nr": "This agent has {closed} closed pull requests in the period; a rating needs at least {min}.",
+        "title.NR_DATA": "Not enough information to rate this agent",
+        "action.NR_DATA": "Kefil is missing information it needs for a reliable rating. Someone should read every change until it is filled in.",
+        "reason.gap.window": "The period is {days} days; at least {min} are needed so that problems found later can show.",
+        "reason.gap.attribution": "Only {part} of {total} closed pieces of work in the period can be tied to who made them; at least {pct}% are needed. An Agent: or Ajan: line in each agent pull request fixes this.",
+        "reason.gap.causes": "Only {part} of {total} fixes say which change they fix; at least {pct}% are needed. A Cause: or Neden: line in each fix pull request fixes this.",
         "reason.r3": "It touches a sensitive area: sign-in, payments, database migrations or infrastructure.",
         "reason.notests": "Code changes, but no test was added or changed.",
         "reason.history": ("About {mean} in every 100 of this agent's pull requests are sent back in review "
@@ -84,6 +90,11 @@ MESSAGES = {
         "reason.cvss": "Yeni bir bağımlılıkta kritik güvenlik açığı var (CVSS {cvss}).",
         "reason.r4": "Otomasyona, repo denetim dosyalarına ya da gizli anahtarlara dokunuyor.",
         "reason.nr": "Bu ajanın bu dönemde {closed} kapanan PR'ı var; derece için en az {min} gerekir.",
+        "title.NR_DATA": "Bu ajanı derecelendirmek için bilgi yeterli değil",
+        "action.NR_DATA": "Kefil'in güvenilir bir derece için gereken bilgisi eksik. Bilgi tamamlanana kadar her değişikliği bir kişi okumalı.",
+        "reason.gap.window": "Dönem {days} gün; sonradan çıkan sorunların görünmesi için en az {min} gün gerekir.",
+        "reason.gap.attribution": "Dönemde sonuçlanan {total} işten yalnız {part} tanesinin kimin yaptığı belli; en az %{pct} gerekir. Ajan PR'larına Agent: ya da Ajan: satırı eklemek bunu çözer.",
+        "reason.gap.causes": "{total} düzeltmeden yalnız {part} tanesi hangi değişikliği düzelttiğini söylüyor; en az %{pct} gerekir. Düzeltme PR'larına Cause: ya da Neden: satırı eklemek bunu çözer.",
         "reason.r3": "Hassas bir alana dokunuyor: giriş, ödeme, veritabanı geçişi ya da altyapı.",
         "reason.notests": "Kod değişiyor ama test eklenmemiş ya da değişmemiş.",
         "reason.history": ("Bu ajanın her 100 PR'ından yaklaşık {mean} tanesi incelemede geri dönüyor "
@@ -127,13 +138,22 @@ def _tests_missing(files: list[str]) -> bool:
     return bool(code) and not tests
 
 
-def explain(history: ChannelHistory, change: PullRequestChange, lang: str = "en") -> dict:
+def _gap_text(m: dict, gap: str, q: DataQuality) -> str:
+    if gap == "window":
+        return m["reason.gap.window"].format(days=q.window_days, min=MIN_WINDOW_DAYS)
+    if gap == "attribution":
+        return m["reason.gap.attribution"].format(part=q.units_attributed, total=q.units_total, pct=MIN_ATTRIBUTION_PCT)
+    return m["reason.gap.causes"].format(part=q.fixes_linked, total=q.fixes_total, pct=MIN_CAUSE_LINKED_PCT)
+
+
+def explain(history: ChannelHistory, change: PullRequestChange, lang: str = "en",
+            quality: DataQuality | None = None) -> dict:
     """Structured plain-language explanation of evaluate_pr for one change."""
     if lang not in MESSAGES:
         raise ValueError(f"unsupported language: {lang}")
     m = MESSAGES[lang]
-    r = evaluate_pr(history, change)
-    channel = rate_channel(history)
+    r = evaluate_pr(history, change, quality=quality)
+    channel = rate_channel(history, quality)
     cls = path_class(change.files)[0]
 
     candidates = []
@@ -142,8 +162,9 @@ def explain(history: ChannelHistory, change: PullRequestChange, lang: str = "en"
         candidates.append(m["reason.cvss"].format(cvss=_fixed(max(critical), 1)))
     if cls == "R4":
         candidates.append(m["reason.r4"])
-    if not channel.rated:
+    if history.closed < MIN_RATED:
         candidates.append(m["reason.nr"].format(closed=history.closed, min=MIN_RATED))
+    candidates.extend(_gap_text(m, g, quality) for g in channel.gaps)
     if cls == "R3":
         candidates.append(m["reason.r3"])
     if _tests_missing(change.files):
@@ -156,12 +177,14 @@ def explain(history: ChannelHistory, change: PullRequestChange, lang: str = "en"
                                               file_word=m["file_one"] if n_files == 1 else m["file_many"],
                                               large=m["large"] if r.ead >= LARGE_EAD else ""))
 
+    # A channel with enough history but missing information gets its own title.
+    key = "NR_DATA" if r.decision == "HUMAN_REVIEW_REQUIRED" and history.closed >= MIN_RATED else r.decision
     return {
         "lang": lang,
         "decision": r.decision,
         "rating": r.rating,
-        "title": m[f"title.{r.decision}"],
-        "action": m[f"action.{r.decision}"],
+        "title": m[f"title.{key}"],
+        "action": m[f"action.{key}"],
         "reasons": candidates[:MAX_REASONS],
         "details": [
             [m["rating"], r.rating],
@@ -186,6 +209,7 @@ def render_markdown(e: dict) -> str:
     return "\n".join(lines)
 
 
-def render_comment(history: ChannelHistory, change: PullRequestChange, langs=("tr", "en")) -> str:
+def render_comment(history: ChannelHistory, change: PullRequestChange, langs=("tr", "en"),
+                   quality: DataQuality | None = None) -> str:
     """One comment with each requested language, separated by a rule."""
-    return "\n---\n\n".join(render_markdown(explain(history, change, lang)) for lang in langs)
+    return "\n---\n\n".join(render_markdown(explain(history, change, lang, quality)) for lang in langs)
