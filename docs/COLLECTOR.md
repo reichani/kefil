@@ -83,7 +83,7 @@ The comment's header line says how many new dependency versions were checked and
 ## Not yet collected
 
 - Dependencies of other ecosystems (Go, Rust, Ruby, Java) and of `pyproject.toml` or `poetry.lock`; CVSS v4 scores.
-- Fixes made without a `Cause:` line or a GitHub revert. Escapes are undercounted when teams do not link fixes; the share of fixes without a cause line is not measured yet.
+- Fixes that declare nothing: no cause line (not even `Cause: unknown`) and no GitHub revert. Such a fix is invisible, so its escape is not counted. What is measured is the share of declared fixes that name what they fix (`fixes_linked` of `fixes_total`, Data sufficiency above); undeclared fixes are outside both numbers.
 
 ## Data boundary
 
