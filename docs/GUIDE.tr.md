@@ -6,6 +6,10 @@ Kefil, bir ajanın açtığı her PR'a beş karardan birini verir. Bu sayfa her 
 
 Bu sayfayı kullanmak için PD ya da EL'in ne demek olduğunu bilmeniz gerekmez. Merak ederseniz sondaki [Sayıları okumak](#reading-the-numbers) bölümüne bakın.
 
+## İlk derecelendirmeden önce
+
+Kefil yalnız PR'larınızın kaydettiğini sayabilir. İlk günden itibaren her ajan PR'ı ajanını (`Ajan: <ad>`), her düzeltme de onardığı PR'ı (`Neden: #123`) anmalı; sorunu bir insan bulduğunda da. Bu satırı taşımayan bir düzeltme hiçbir zaman kaçak sayılmaz; `Neden: bilinmiyor` yazan bir düzeltme ise bağlanmış düzeltme oranını düşürür. Ajanlarınıza verilecek talimat: [AGENT-INSTRUCTIONS.tr.md](AGENT-INSTRUCTIONS.tr.md).
+
 <a id="light-review"></a>
 ## Hafif inceleme
 
