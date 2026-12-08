@@ -14,7 +14,7 @@ For each agent channel, Kefil estimates:
 - **EL (expected loss)** for each pull request the agent opens: PD weighted by how much the change touches (its exposure) and how bad a failure in that area would be (its severity).
 - **A rating and a review decision** for that pull request. A channel itself is either rated or not rated (NR): it needs at least 30 closed units of work before its pull requests get a rating.
 
-Today Kefil is a Python engine with no dependencies, a collector that reads a repository's pull-request history, a GitHub Action that comments on each agent pull request, a browser calculator and a plain-language comment in English and Turkish. The Action is advisory: it comments but does not fail checks unless you ask it to. Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no external server.
+Today Kefil is a Python engine with no dependencies, a collector that reads a repository's pull-request history, a GitHub Action that comments on each agent pull request, a browser calculator and a plain-language comment in English and Turkish. The Action is advisory: it comments but does not fail checks unless you ask it to. Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no server of its own; besides GitHub it uses only the free public OSV.dev database of known vulnerabilities, which can be turned off.
 
 ## Who it is for
 
@@ -87,12 +87,11 @@ Next:
 1. A test kit a small organization can run in an afternoon on an agent connected to its inbox or shared drive, starting with instructions hidden in emails and documents. Results feed the same PD and rating method.
 2. A catalog of agent failure scenarios, mapped to published taxonomies of multi-agent failure.
 3. A governance playbook for small teams: how to choose human-review thresholds, register agents and act on a rating, without a consultant or a risk department.
-4. Vulnerability scores of new dependencies in the collector (OSV.dev), so the CVSS rule can trigger from the Action.
-5. A seeded-defect gate test. Now and then a deliberately flawed change is submitted on purpose, and Kefil records whether the review gate caught it. A gate that never rejects anything may be rubber-stamping, and with rare defects the observed rates cannot tell the two apart. Seeding gives a known denominator: seed ten flawed changes, see seven caught, and the gate's detection rate is measured rather than assumed. Suggested by a reader of the first public write-up.
+4. A seeded-defect gate test. Now and then a deliberately flawed change is submitted on purpose, and Kefil records whether the review gate caught it. A gate that never rejects anything may be rubber-stamping, and with rare defects the observed rates cannot tell the two apart. Seeding gives a known denominator: seed ten flawed changes, see seven caught, and the gate's detection rate is measured rather than assumed. Suggested by a reader of the first public write-up.
 
 ## Run it on your repository
 
-Three steps, about ten minutes. Kefil needs no package installation and talks to no server other than GitHub's own API.
+Three steps, about ten minutes. Kefil needs no package installation. It talks to GitHub's own API and, to check the dependencies a pull request adds, to OSV.dev (public package names and versions only; `osv: false` or `--no-osv` turns this off).
 
 **1. Mark agent work.** Ask each agent (in its instructions, or in your pull-request template) to end its pull-request descriptions with a line naming it, and fix pull requests with a line naming the pull request they fix:
 
@@ -192,6 +191,7 @@ Where things are:
 | `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
 | `src/trailers.py` | Reads the agent and cause lines a team already writes (`Agent:`/`Ajan:`, `Cause:`/`Neden:`) and GitHub revert pull requests. |
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
+| `src/osv.py` | Finds the dependencies a pull request adds (npm, PyPI) and their known vulnerabilities on OSV.dev. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md#dependency-vulnerabilities-srcosvpy). |
 | `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
 | `src/kefil_cli.py` | Command line: `channels` (history per agent) and `pr` (rate one pull request, optionally post the comment). |
 | `action.yml`, `examples/workflows/kefil.yml` | The GitHub Action and the workflow to copy into your repository. `.github/workflows/kefil.yml` runs the Action on Kefil's own pull requests. |

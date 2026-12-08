@@ -68,9 +68,21 @@ If the comment cannot be written (for example, pull requests from forks get a re
 
 If GitHub cannot be read at all (rate limit, outage, more than 10,000 closed pull requests in the window), the command exits with code 2. With `--soft-errors`, which the Action adds when `fail-on` is `never`, it prints a warning, writes `decision=ERROR` and exits 0, so an advisory check never blocks a pull request. Invalid options (an unknown language, a malformed repository name, a window shorter than its hold-back) always exit with code 2.
 
+## Dependency vulnerabilities (`src/osv.py`)
+
+`pr` looks up the dependencies the pull request adds on [OSV.dev](https://osv.dev) and fills `new_dependency_cvss`, so the engine's CVSS rule (a new dependency at CVSS 9.0 or above blocks) can trigger.
+
+1. Manifests read, at the base and the head commit of the pull request: `package-lock.json` (lockfile versions 1–3), `package.json` (exactly pinned versions only) and `requirements*.txt` (`name==version` lines only).
+2. A dependency is new if its exact version is at the head but not at the base: an added package or a package moved to another version. Ranges (`^1.2.0`, `>=2`), URLs and local paths name no single version; they are counted as not checked.
+3. Only public packages are sent: npm entries resolved from a registry other than `registry.npmjs.org`, and linked or git packages, are left out. What is sent is the ecosystem, name and version of each new package, never code, file contents or the repository name (`POST /v1/querybatch`, then `GET /v1/vulns/{id}` for each vulnerability found).
+4. Score of a vulnerability: the highest CVSS v3 base score in its record, computed from the vector (CVSS v3.1 specification). If the record has no v3 vector but a severity label (GitHub advisories), the lowest score of that label's band is used: CRITICAL 9.0, HIGH 7.0, MODERATE 4.0, LOW 0.1, so a label never makes a vulnerability look worse than its band. A vulnerability with neither is reported as unscored and does not count. CVSS v4 vectors are not scored yet.
+5. Score of a package: the highest score of its vulnerabilities. Each vulnerable package adds one value to `new_dependency_cvss`.
+
+The comment's header line says how many new dependency versions were checked and names the worst one. If OSV.dev cannot be read, the header says "dependencies not checked", a warning is printed and the change is rated without dependency scores: an unknown is not a block. `--no-osv` (Action input `osv: false`) turns the lookup off.
+
 ## Not yet collected
 
-- Vulnerability scores of new dependencies (OSV.dev). Until then `new_dependency_cvss` is empty and the CVSS rule of the engine cannot trigger from the collector.
+- Dependencies of other ecosystems (Go, Rust, Ruby, Java) and of `pyproject.toml` or `poetry.lock`; CVSS v4 scores.
 - Fixes that declare nothing: no cause line (not even `Cause: unknown`) and no GitHub revert. Such a fix is invisible, so its escape is not counted. What is measured is the share of declared fixes that name what they fix (`fixes_linked` of `fixes_total`, Data sufficiency above); undeclared fixes are outside both numbers.
 
 ## Data boundary

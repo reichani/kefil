@@ -13,6 +13,8 @@ comments. Standard library only; see docs/COLLECTOR.md.
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import re
 import csv
 import io
 import json
@@ -24,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from collector import (DEFAULT_AGENT_KEYS, DEFAULT_CAUSE_KEYS, DEFAULT_DAYS, DEFAULT_HOLD_BACK,  # noqa: E402
                        APIError, ChannelCounts, CollectorError, GitHub, Window, change_from_files,
                        count_channels, parse_agent)
+import osv as osv_mod  # noqa: E402
 from plain_language import MESSAGES, render_comment  # noqa: E402
 from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
@@ -139,7 +142,29 @@ def _write_outputs(**values) -> None:
                 f.write(f"{k}={v}\n")
 
 
-def cmd_pr(args, gh_factory) -> int:
+def _safe(text: str) -> str:
+    """Package names come from the pull request; keep them inert in Markdown."""
+    return re.sub(r"[^A-Za-z0-9@/._+-]+", "-", text)[:80]
+
+
+def _deps_text(deps) -> str:
+    if deps is None:
+        return ""
+    if deps.error:
+        return " · dependencies not checked (OSV.dev unavailable)"
+    if not deps.checked:
+        return ""
+    text = f" · {deps.checked} new dependency version{'s' if deps.checked != 1 else ''} checked with OSV.dev"
+    if deps.vulnerable:
+        worst = sorted(deps.vulnerable, key=lambda v: -(v[1] or 0))[0]
+        (eco, name, ver), score, ids = worst
+        text += (f", {len(deps.vulnerable)} with known vulnerabilities (worst: `{_safe(name)}@{_safe(ver)}`"
+                 f" {ids[0]}{f', CVSS {score:.1f}' if score is not None else ''})")
+    return text
+
+
+def cmd_pr(args, gh_factory, osv_factory=None) -> int:
+    osv_factory = osv_factory or osv_mod.OSV
     langs = _langs(args.lang)              # reject bad input before any network call
     gh = gh_factory(args.repo)
     agent_keys = _keys(args.agent_keys, DEFAULT_AGENT_KEYS)
@@ -160,11 +185,24 @@ def cmd_pr(args, gh_factory) -> int:
                          agent_keys, _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo)
     counts = col.channels.get(agent, ChannelCounts())
     history = counts.history()
-    change = change_from_files(gh.pull_files(args.number))
+    files = gh.pull_files(args.number)
+    change = change_from_files(files)
+    deps = None
+    if not args.no_osv:
+        refs = {"base": (pr.get("base") or {}).get("sha"), "head": (pr.get("head") or {}).get("sha")}
+
+        def read_file(path, side):
+            return gh.file_text(path, refs[side]) if refs[side] else None
+        deps = osv_mod.check(files, read_file, osv_factory())
+        if deps.error:
+            # Advisory by design: an unreachable OSV.dev must not block a pull request.
+            print(f"::warning::dependency vulnerabilities not checked: {deps.error}", file=sys.stderr)
+        change = dataclasses.replace(change, new_dependency_cvss=deps.cvss)
     result = evaluate_pr(history, change, quality=col.quality)
 
     header = (f"{MARKER}\n<sub>Agent channel `{agent}` · {_window_text(window)} · "
-              f"closed {history.closed}, caught {history.caught}, escaped {history.escaped}</sub>\n\n")
+              f"closed {history.closed}, caught {history.caught}, escaped {history.escaped}"
+              f"{_deps_text(deps)}</sub>\n\n")
     comment = header + render_comment(history, change, langs, col.quality)
     print(comment)
     _write_summary(comment)
@@ -210,18 +248,22 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--post", action="store_true", help="create or update Kefil's comment on the pull request")
     pr.add_argument("--fail-on", choices=list(FAIL_ON), default="never",
                     help="exit 1 at this decision or above (default never: advisory)")
+    pr.add_argument("--no-osv", action="store_true",
+                    help="do not look up vulnerabilities of new dependencies on OSV.dev")
     pr.add_argument("--soft-errors", action="store_true",
                     help="if GitHub cannot be read (rate limit, outage), warn and exit 0 instead of 2")
     return p
 
 
-def main(argv=None, gh_factory=None) -> int:
+def main(argv=None, gh_factory=None, osv_factory=None) -> int:
     args = build_parser().parse_args(argv)
     gh_factory = gh_factory or (lambda repo: GitHub(repo))
     try:
         if args.input is None and args.command == "channels":
             GitHub(args.repo, token="")        # validates the repository name early
-        return {"channels": cmd_channels, "pr": cmd_pr}[args.command](args, gh_factory)
+        if args.command == "pr":
+            return cmd_pr(args, gh_factory, osv_factory)
+        return cmd_channels(args, gh_factory)
     except APIError as e:
         if getattr(args, "soft_errors", False):
             # Advisory mode: GitHub being unavailable must not block anyone's pull request.

@@ -274,13 +274,13 @@ class GitHub:
         self.api = (api or os.environ.get("GITHUB_API_URL") or API).rstrip("/")
         self._open = opener or urllib.request.urlopen
 
-    def _request(self, method: str, path: str, params=None, payload=None):
+    def _request(self, method: str, path: str, params=None, payload=None, raw=False):
         url = f"{self.api}{path}"
         if params:
             url += "?" + urllib.parse.urlencode(params)
         data = json.dumps(payload).encode() if payload is not None else None
         req = urllib.request.Request(url, data=data, method=method)
-        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("Accept", "application/vnd.github.raw+json" if raw else "application/vnd.github+json")
         req.add_header("X-GitHub-Api-Version", "2022-11-28")
         req.add_header("User-Agent", "kefil-collector")
         if data is not None:
@@ -290,6 +290,8 @@ class GitHub:
         try:
             with self._open(req, timeout=30) as resp:
                 body = resp.read().decode("utf-8")
+                if raw:
+                    return body
                 return json.loads(body) if body else None
         except urllib.error.HTTPError as e:
             raise APIError(self._explain(e.code, method, path)) from None
@@ -345,6 +347,16 @@ class GitHub:
             if len(batch) < 100:
                 break
         return files
+
+    def file_text(self, path: str, ref: str) -> str | None:
+        """A file's text at a commit, or None if it does not exist there."""
+        try:
+            return self._request("GET", f"/repos/{self.repo}/contents/{urllib.parse.quote(path)}",
+                                 {"ref": ref}, raw=True)
+        except APIError as e:
+            if "(404)" in str(e):
+                return None
+            raise
 
     def upsert_comment(self, number: int, body: str, marker: str) -> str:
         """Edit Kefil's earlier comment on the pull request, or create one."""
