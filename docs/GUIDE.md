@@ -6,6 +6,10 @@ Kefil gives every agent pull request one of five decisions. This page says what 
 
 You do not need to know what PD or EL mean to use this page. If you are curious, see [Reading the numbers](#reading-the-numbers) at the end.
 
+## Before the first rating
+
+Kefil can only count what your pull requests record. From the first day, every agent pull request should name its agent (`Agent: <name>`), and every fix should name the pull request it repairs (`Cause: #123`), also when a person found the problem. A fix without that line is never counted as an escape, and a fix marked `Cause: unknown` lowers the share of linked fixes. Instructions to give your agents: [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md).
+
 <a id="light-review"></a>
 ## Light review
 

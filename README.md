@@ -102,6 +102,8 @@ Cause: #123
 
 A label `agent:docs-helper` works too, `Ajan:` and `Neden:` are read as well, and reverts made with GitHub's Revert button are linked automatically. Mark a person's pull request with `Agent: none`; pull requests with no line at all are not rated and are counted as unattributed, which can stop a channel from being rated (see data sufficiency above). Lines inside code blocks and unfilled placeholders such as `Agent: <name>` are ignored, so a pull-request template can show the format safely.
 
+Start on the first day: a fix merged without a `Cause:` line cannot be linked to the change it repaired later, so its escape is never counted. Write the line also when a person noticed the problem and asked the agent to fix it. `Cause: unknown` counts as a fix that is not linked; use it only when the cause cannot be found. Ready-made instructions to paste into an agent's instruction file, in English and Turkish, are in [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md), and a pull-request template in [.github/pull_request_template.md](.github/pull_request_template.md). An optional `Detected-by: person` (or `check`) line records how a problem was found; Kefil does not read it yet.
+
 **2. See your agents' history** from any computer with Python 3.10 or later (`python3 --version`):
 
 ```sh
