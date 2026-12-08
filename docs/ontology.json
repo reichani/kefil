@@ -1,0 +1,979 @@
+{
+  "version": "0.1.0",
+  "description": "Kefil's concepts, their relations, their English and Turkish names, their credit-risk counterparts and the nearest concepts in published work. docs/ONTOLOGY.md explains the structure; tests/test_ontology.py keeps this file in step with the code.",
+  "statuses": {
+    "implemented": "Computed or read by the code today.",
+    "roadmap": "Decided as a direction, not in the code yet.",
+    "open_decision": "The concept is used, but a decision about it (usually its Turkish name) is still open."
+  },
+  "predicates": {
+    "is_a": "The subject is a kind of the object.",
+    "part_of": "The subject is a component of the object.",
+    "subset_of": "Every instance of the subject is an instance of the object.",
+    "disjoint_with": "No instance is both the subject and the object.",
+    "belongs_to": "Each instance of the subject belongs to exactly one instance of the object.",
+    "accountable_for": "The subject answers for the object.",
+    "marked_by": "The subject is recognised in data by the object.",
+    "computed_from": "The subject is calculated from the object.",
+    "input_to": "The subject is used to compute or decide the object.",
+    "approximates": "The subject is an observable stand-in for the object.",
+    "differs_from": "A concept in published work close to the subject; the note says how they differ."
+  },
+  "concepts": [
+    {
+      "id": "tool",
+      "label": {
+        "en": "tool",
+        "tr": "araç"
+      },
+      "group": "actors",
+      "definition": "An AI product or feature an organisation uses. A tool can host several agents.",
+      "status": "implemented",
+      "source": "docs/ONTOLOGY.md",
+      "credit_risk": null,
+      "relations": []
+    },
+    {
+      "id": "assistant_use",
+      "label": {
+        "en": "assistant use",
+        "tr": "asistan kullanımı"
+      },
+      "group": "actors",
+      "definition": "Use of a tool whose output takes effect only after a person passes it on. Kefil does not rate it.",
+      "status": "implemented",
+      "source": "docs/ONTOLOGY.md",
+      "credit_risk": null,
+      "relations": [
+        {
+          "predicate": "disjoint_with",
+          "object": "agent"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "label": {
+        "en": "agent",
+        "tr": "ajan"
+      },
+      "group": "actors",
+      "definition": "A set-up that writes or acts by itself in a given process, with given permissions. Kefil rates agents.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "obligor (borrower)",
+      "relations": [
+        {
+          "predicate": "part_of",
+          "object": "tool"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "agent_line"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "agent_label"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "bot_account"
+        }
+      ]
+    },
+    {
+      "id": "guarantor",
+      "label": {
+        "en": "guarantor",
+        "tr": "kefil"
+      },
+      "group": "actors",
+      "definition": "The named person who answers for an agent's work: usually whoever set the agent up or owns the process.",
+      "status": "implemented",
+      "source": "README.md",
+      "credit_risk": "guarantor",
+      "relations": [
+        {
+          "predicate": "accountable_for",
+          "object": "agent"
+        },
+        {
+          "predicate": "accountable_for",
+          "object": "decision"
+        }
+      ]
+    },
+    {
+      "id": "deployer",
+      "label": {
+        "en": "deployer",
+        "tr": null,
+        "tr_candidates": [
+          "uygulayıcı",
+          "dağıtıcı"
+        ]
+      },
+      "group": "actors",
+      "definition": "The organisation that runs agents in its own processes and runs Kefil on its own data.",
+      "status": "open_decision",
+      "source": "docs/DATA-BOUNDARY.md",
+      "credit_risk": "lender",
+      "relations": []
+    },
+    {
+      "id": "human_reviewer",
+      "label": {
+        "en": "human reviewer",
+        "tr": "insan inceleyici"
+      },
+      "group": "actors",
+      "definition": "A person who reviews a unit before it takes effect. Kefil never recommends merging without one.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "credit officer",
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "caught"
+        }
+      ]
+    },
+    {
+      "id": "unit",
+      "label": {
+        "en": "unit of work",
+        "tr": "iş birimi"
+      },
+      "group": "structure",
+      "definition": "One piece of work an agent or a person submits; on GitHub, a pull request.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "loan",
+      "relations": [
+        {
+          "predicate": "belongs_to",
+          "object": "channel"
+        }
+      ]
+    },
+    {
+      "id": "channel",
+      "label": {
+        "en": "channel",
+        "tr": "kanal"
+      },
+      "group": "structure",
+      "definition": "One kind of work one agent does in one process, for example one agent's pull requests in one repository. Rates are measured per channel.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "obligor's facility (rating unit)",
+      "relations": [
+        {
+          "predicate": "part_of",
+          "object": "agent"
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "label": {
+        "en": "window",
+        "tr": "inceleme dönemi"
+      },
+      "group": "structure",
+      "definition": "The period whose closed units are counted. Default: the last 90 days, holding back the most recent 7.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "observation period",
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "closed"
+        }
+      ]
+    },
+    {
+      "id": "hold_back",
+      "label": {
+        "en": "hold-back period",
+        "tr": "bekletme süresi"
+      },
+      "group": "structure",
+      "definition": "The most recent days left out of the window, so that fixes for the newest work can surface before that work counts as clean.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "emergence period",
+      "relations": [
+        {
+          "predicate": "part_of",
+          "object": "window"
+        }
+      ]
+    },
+    {
+      "id": "closed",
+      "label": {
+        "en": "closed",
+        "tr": "sonuçlanan"
+      },
+      "group": "outcomes",
+      "definition": "Units of a channel that reached an outcome inside the window: merged or closed without merging.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "applications decided",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "unit"
+        }
+      ]
+    },
+    {
+      "id": "merged",
+      "label": {
+        "en": "merged",
+        "tr": "kabul edilen"
+      },
+      "group": "outcomes",
+      "definition": "Closed units that took effect. merged = closed − caught. A unit sent back in review and merged later is merged.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "loans disbursed",
+      "relations": [
+        {
+          "predicate": "subset_of",
+          "object": "closed"
+        },
+        {
+          "predicate": "disjoint_with",
+          "object": "caught"
+        }
+      ]
+    },
+    {
+      "id": "caught",
+      "label": {
+        "en": "caught",
+        "tr": "etkisinden önce yakalanan"
+      },
+      "group": "outcomes",
+      "definition": "Closed units that never took effect: closed without merging.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "application declined in underwriting",
+      "relations": [
+        {
+          "predicate": "subset_of",
+          "object": "closed"
+        }
+      ]
+    },
+    {
+      "id": "escaped",
+      "label": {
+        "en": "escaped",
+        "tr": "etkisinden sonra kaçan"
+      },
+      "group": "outcomes",
+      "definition": "Merged units that a later merged fix names as its cause, through a cause line or a GitHub revert. Counted once, in the channel that introduced the defect.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "default",
+      "relations": [
+        {
+          "predicate": "subset_of",
+          "object": "merged"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "cause_line"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "github_revert"
+        }
+      ]
+    },
+    {
+      "id": "fix",
+      "label": {
+        "en": "fix",
+        "tr": "düzeltme"
+      },
+      "group": "outcomes",
+      "definition": "A merged unit that declares it fixes or reverts earlier work: any cause line, including an unknown cause, or a GitHub revert. A fix that declares nothing is invisible to Kefil.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": "workout or recovery action",
+      "relations": [
+        {
+          "predicate": "is_a",
+          "object": "unit"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "cause_line"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "cause_unknown"
+        },
+        {
+          "predicate": "marked_by",
+          "object": "github_revert"
+        }
+      ]
+    },
+    {
+      "id": "agent_line",
+      "label": {
+        "en": "agent line",
+        "tr": "ajan satırı"
+      },
+      "group": "markers",
+      "definition": "A line in a pull-request description naming the agent that made it.",
+      "status": "implemented",
+      "source": "src/trailers.py",
+      "credit_risk": null,
+      "keys": [
+        "Agent",
+        "Ajan"
+      ],
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "attribution_share"
+        }
+      ]
+    },
+    {
+      "id": "human_declaration",
+      "label": {
+        "en": "human declaration",
+        "tr": "insan beyanı"
+      },
+      "group": "markers",
+      "definition": "An agent line whose value declares that a person made the change. Attributed, but to no channel.",
+      "status": "implemented",
+      "source": "src/trailers.py",
+      "credit_risk": null,
+      "values": [
+        "none",
+        "human",
+        "yok",
+        "insan"
+      ],
+      "relations": [
+        {
+          "predicate": "is_a",
+          "object": "agent_line"
+        }
+      ]
+    },
+    {
+      "id": "agent_label",
+      "label": {
+        "en": "agent label",
+        "tr": "ajan etiketi"
+      },
+      "group": "markers",
+      "definition": "A pull-request label of the form agent:<name>, used when there is no agent line.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": null,
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "attribution_share"
+        }
+      ]
+    },
+    {
+      "id": "bot_account",
+      "label": {
+        "en": "bot account",
+        "tr": "bot hesabı"
+      },
+      "group": "markers",
+      "definition": "A pull request opened by a GitHub account of type Bot. Attributed, but with no channel name until it gets an agent line or label.",
+      "status": "implemented",
+      "source": "docs/COLLECTOR.md",
+      "credit_risk": null,
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "attribution_share"
+        }
+      ]
+    },
+    {
+      "id": "cause_line",
+      "label": {
+        "en": "cause line",
+        "tr": "neden satırı"
+      },
+      "group": "markers",
+      "definition": "A line in a fix naming the pull request or requests it fixes.",
+      "status": "implemented",
+      "source": "src/trailers.py",
+      "credit_risk": null,
+      "keys": [
+        "Cause",
+        "Neden"
+      ],
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "cause_link_share"
+        }
+      ]
+    },
+    {
+      "id": "cause_unknown",
+      "label": {
+        "en": "unknown cause",
+        "tr": "bilinmeyen neden"
+      },
+      "group": "markers",
+      "definition": "A cause line that declares a fix without naming what it fixes. It counts as a fix, not as a linked one.",
+      "status": "implemented",
+      "source": "src/trailers.py",
+      "credit_risk": null,
+      "relations": [
+        {
+          "predicate": "is_a",
+          "object": "cause_line"
+        }
+      ]
+    },
+    {
+      "id": "github_revert",
+      "label": {
+        "en": "GitHub revert",
+        "tr": "GitHub geri alma"
+      },
+      "group": "markers",
+      "definition": "GitHub's own revert pull request: a title starting 'Revert \"', or a body line 'Reverts owner/repo#NNN' or 'This reverts commit <sha>'.",
+      "status": "implemented",
+      "source": "src/trailers.py",
+      "credit_risk": null,
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "cause_link_share"
+        }
+      ]
+    },
+    {
+      "id": "attribution_share",
+      "label": {
+        "en": "attribution share",
+        "tr": "atıf oranı"
+      },
+      "group": "data_sufficiency",
+      "definition": "Of all units closed in the window, the share whose author kind is known.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "data completeness check",
+      "threshold": {
+        "constant": "MIN_ATTRIBUTION_PCT",
+        "value": 80,
+        "unit": "percent"
+      },
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "not_rated"
+        }
+      ]
+    },
+    {
+      "id": "cause_link_share",
+      "label": {
+        "en": "cause-link share",
+        "tr": "neden bağı oranı"
+      },
+      "group": "data_sufficiency",
+      "definition": "Of the fixes merged in the window, the share that name the unit they fix.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "default-identification completeness",
+      "threshold": {
+        "constant": "MIN_CAUSE_LINKED_PCT",
+        "value": 50,
+        "unit": "percent"
+      },
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "not_rated"
+        }
+      ]
+    },
+    {
+      "id": "window_length",
+      "label": {
+        "en": "window length",
+        "tr": "dönem uzunluğu"
+      },
+      "group": "data_sufficiency",
+      "definition": "Days in the measured window after the hold-back period.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "minimum observation period",
+      "threshold": {
+        "constant": "MIN_WINDOW_DAYS",
+        "value": 60,
+        "unit": "days"
+      },
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "window"
+        },
+        {
+          "predicate": "input_to",
+          "object": "not_rated"
+        }
+      ]
+    },
+    {
+      "id": "jeffreys_prior",
+      "label": {
+        "en": "Jeffreys prior",
+        "tr": "Jeffreys önseli"
+      },
+      "group": "estimation",
+      "definition": "Beta(0.5, 0.5). For k events in n trials the posterior is Beta(k + 0.5, n − k + 0.5).",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "conservative estimation for low-default portfolios",
+      "parameters": {
+        "JEFFREYS_A": 0.5,
+        "JEFFREYS_B": 0.5
+      },
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "pd_defect"
+        },
+        {
+          "predicate": "input_to",
+          "object": "pd_escape"
+        },
+        {
+          "predicate": "input_to",
+          "object": "pd_fail"
+        }
+      ]
+    },
+    {
+      "id": "upper_bound",
+      "label": {
+        "en": "95% upper bound",
+        "tr": "%95 üst sınır"
+      },
+      "group": "estimation",
+      "definition": "The 0.95 quantile of the posterior. Decisions use it, not the point estimate.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "margin of conservatism",
+      "parameters": {
+        "UPPER_QUANTILE": 0.95
+      },
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "jeffreys_prior"
+        }
+      ]
+    },
+    {
+      "id": "pd_defect",
+      "label": {
+        "en": "PD defect",
+        "tr": "PD kusur"
+      },
+      "group": "measures",
+      "definition": "Rate of caught units among closed units.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "underwriting decline rate",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "caught"
+        },
+        {
+          "predicate": "computed_from",
+          "object": "closed"
+        }
+      ]
+    },
+    {
+      "id": "pd_escape",
+      "label": {
+        "en": "PD escape",
+        "tr": "PD kaçış"
+      },
+      "group": "measures",
+      "definition": "Rate of escaped units among merged units.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "probability of default (PD)",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "escaped"
+        },
+        {
+          "predicate": "computed_from",
+          "object": "merged"
+        }
+      ]
+    },
+    {
+      "id": "pd_fail",
+      "label": {
+        "en": "PD fail",
+        "tr": "PD hata"
+      },
+      "group": "measures",
+      "definition": "Rate of caught plus escaped units among closed units: the chance that a new unit is defective, caught or not.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "probability of default before underwriting",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "caught"
+        },
+        {
+          "predicate": "computed_from",
+          "object": "escaped"
+        },
+        {
+          "predicate": "computed_from",
+          "object": "closed"
+        },
+        {
+          "predicate": "input_to",
+          "object": "expected_loss"
+        }
+      ]
+    },
+    {
+      "id": "not_rated",
+      "label": {
+        "en": "not rated (NR)",
+        "tr": "derece verilmez (NR)"
+      },
+      "group": "measures",
+      "definition": "A channel with fewer than 30 closed units, or one that fails a data-sufficiency check, gets no rating; a person must review.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "unrated obligor",
+      "threshold": {
+        "constant": "MIN_RATED",
+        "value": 30,
+        "unit": "closed units"
+      },
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "decision"
+        }
+      ]
+    },
+    {
+      "id": "path_class",
+      "label": {
+        "en": "path class",
+        "tr": "yol sınıfı"
+      },
+      "group": "measures",
+      "definition": "Severity class of the most severe path a change touches, from R1 (documentation, assets) to R4 (CI, repository control, secrets).",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "collateral or facility type",
+      "classes": {
+        "R4": 0.9,
+        "R3": 0.7,
+        "R2": 0.45,
+        "R1": 0.2
+      },
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "lgd"
+        }
+      ]
+    },
+    {
+      "id": "ead",
+      "label": {
+        "en": "exposure (EAD)",
+        "tr": "maruziyet (EAD)"
+      },
+      "group": "measures",
+      "definition": "Size and breadth of one change, between 0 and 1, with a penalty when code changes without tests.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "exposure at default (EAD)",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "unit"
+        },
+        {
+          "predicate": "input_to",
+          "object": "expected_loss"
+        }
+      ]
+    },
+    {
+      "id": "lgd",
+      "label": {
+        "en": "severity (LGD)",
+        "tr": "kayıp şiddeti (LGD)"
+      },
+      "group": "measures",
+      "definition": "Severity of a change, set by its path class.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "loss given default (LGD)",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "path_class"
+        },
+        {
+          "predicate": "input_to",
+          "object": "expected_loss"
+        }
+      ]
+    },
+    {
+      "id": "expected_loss",
+      "label": {
+        "en": "expected loss",
+        "tr": "beklenen kayıp"
+      },
+      "group": "measures",
+      "definition": "PD fail (95% upper bound) × EAD × LGD, for one change.",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "expected loss (EL = PD × EAD × LGD)",
+      "relations": [
+        {
+          "predicate": "input_to",
+          "object": "rating"
+        }
+      ]
+    },
+    {
+      "id": "rating",
+      "label": {
+        "en": "rating",
+        "tr": "derece"
+      },
+      "group": "measures",
+      "definition": "Band of expected loss, from AAA (below 2%) to D (45% and above).",
+      "status": "implemented",
+      "source": "docs/RISK-ENGINE.md",
+      "credit_risk": "rating grade",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "expected_loss"
+        },
+        {
+          "predicate": "input_to",
+          "object": "decision"
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "label": {
+        "en": "decision",
+        "tr": "karar"
+      },
+      "group": "measures",
+      "definition": "BLOCK, HUMAN_REVIEW_REQUIRED, LIGHT_REVIEW, STANDARD_REVIEW or STRICT_HUMAN_GATE. Advisory; a person decides.",
+      "status": "implemented",
+      "source": "docs/GUIDE.md",
+      "credit_risk": "credit decision and approval authority",
+      "values": [
+        "BLOCK",
+        "HUMAN_REVIEW_REQUIRED",
+        "LIGHT_REVIEW",
+        "STANDARD_REVIEW",
+        "STRICT_HUMAN_GATE"
+      ],
+      "relations": []
+    },
+    {
+      "id": "escape_proxy_strict",
+      "label": {
+        "en": "strict escape proxy",
+        "tr": "dar kaçış vekili"
+      },
+      "group": "external_validation",
+      "definition": "In AIDev, a later agent pull request in the same repository whose title starts with 'Revert' and names the earlier pull request's number or quotes its title.",
+      "status": "implemented",
+      "source": "benchmarks/aidev/README.md",
+      "credit_risk": "proxy default definition",
+      "relations": [
+        {
+          "predicate": "approximates",
+          "object": "escaped"
+        }
+      ]
+    },
+    {
+      "id": "escape_proxy_broad",
+      "label": {
+        "en": "broad escape proxy",
+        "tr": "geniş kaçış vekili"
+      },
+      "group": "external_validation",
+      "definition": "Strict, or a later agent pull request within 30 days whose title starts with fix, hotfix or bugfix and whose title or body references #<number> of the earlier merged pull request.",
+      "status": "implemented",
+      "source": "benchmarks/aidev/README.md",
+      "credit_risk": "proxy default definition",
+      "relations": [
+        {
+          "predicate": "approximates",
+          "object": "escaped"
+        },
+        {
+          "predicate": "differs_from",
+          "object": "kraishan_revert"
+        },
+        {
+          "predicate": "differs_from",
+          "object": "aidev_persistence"
+        },
+        {
+          "predicate": "differs_from",
+          "object": "survival_modification"
+        }
+      ]
+    },
+    {
+      "id": "proxy_precision",
+      "label": {
+        "en": "proxy precision",
+        "tr": "vekil isabeti"
+      },
+      "group": "external_validation",
+      "definition": "Share of proxy matches that are real escapes, measured on a labelled sample under a written protocol. A rate from a proxy is reported only with it.",
+      "status": "implemented",
+      "source": "benchmarks/aidev/PRECISION_PROTOCOL.md",
+      "credit_risk": "default-definition validation",
+      "relations": [
+        {
+          "predicate": "computed_from",
+          "object": "escape_proxy_broad"
+        }
+      ]
+    },
+    {
+      "id": "suspected_escape",
+      "label": {
+        "en": "suspected escape",
+        "tr": "şüpheli kaçış"
+      },
+      "group": "roadmap",
+      "definition": "A fix with no cause line that Kefil proposes to link to an earlier unit; it enters PD only after a person confirms the link.",
+      "status": "roadmap",
+      "source": "docs/ONTOLOGY.md",
+      "credit_risk": "watch list",
+      "relations": [
+        {
+          "predicate": "approximates",
+          "object": "escaped"
+        },
+        {
+          "predicate": "differs_from",
+          "object": "szz"
+        }
+      ]
+    },
+    {
+      "id": "silent_repair",
+      "label": {
+        "en": "silent repair",
+        "tr": "sessiz onarım"
+      },
+      "group": "roadmap",
+      "definition": "An agent fixing its own earlier work without declaring the cause.",
+      "status": "roadmap",
+      "source": "docs/ONTOLOGY.md",
+      "credit_risk": "evergreening",
+      "relations": [
+        {
+          "predicate": "is_a",
+          "object": "fix"
+        }
+      ]
+    },
+    {
+      "id": "kraishan_revert",
+      "label": {
+        "en": "90-day revert (Kraishan 2026)",
+        "tr": "90 günlük geri alma (Kraishan 2026)"
+      },
+      "group": "neighbours",
+      "definition": "A merged pull request counts as reverted if a commit with a revert-style message touches its most-changed file within 90 days of merge. The study does not check that the revert targets that pull request and reports no precision for the signal; it notes that the method misses silent rewrites.",
+      "status": "implemented",
+      "source": "https://arxiv.org/abs/2609.17598",
+      "read": "full text",
+      "credit_risk": null,
+      "relations": []
+    },
+    {
+      "id": "aidev_persistence",
+      "label": {
+        "en": "persistence (AIDev open question)",
+        "tr": "kalıcılık (AIDev açık sorusu)"
+      },
+      "group": "neighbours",
+      "definition": "Which agentic pull requests reach production and persist, that is, are not reverted or hotfixed. Posed as an open question by Li, Zhang and Hassan (MSR 2026), section 4.5; not given an operational definition there.",
+      "status": "implemented",
+      "source": "https://arxiv.org/abs/2602.09185",
+      "read": "full text",
+      "credit_risk": null,
+      "relations": []
+    },
+    {
+      "id": "survival_modification",
+      "label": {
+        "en": "code survival (Rahman et al. 2026)",
+        "tr": "kodun hayatta kalması (Rahman vd. 2026)"
+      },
+      "group": "neighbours",
+      "definition": "Time until added lines of merged agent pull requests are modified, compared with human code in the same repositories. Measures change to code, not defects.",
+      "status": "implemented",
+      "source": "https://arxiv.org/abs/2601.16809",
+      "read": "abstract only",
+      "credit_risk": null,
+      "relations": []
+    },
+    {
+      "id": "szz",
+      "label": {
+        "en": "SZZ",
+        "tr": "SZZ"
+      },
+      "group": "neighbours",
+      "definition": "Algorithm family (Śliwerski, Zimmermann and Zeller, 2005) that traces a fix commit back through line history to the commits that likely introduced the bug.",
+      "status": "implemented",
+      "source": "https://doi.org/10.1145/1083142.1083147",
+      "read": "secondary",
+      "credit_risk": null,
+      "relations": []
+    }
+  ]
+}
