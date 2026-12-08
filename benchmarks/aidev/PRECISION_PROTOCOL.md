@@ -33,6 +33,8 @@ Written 8 December 2026, before any human label exists, and published in its own
 
 Why: all 69 labels above were assigned by one rater, an AI assistant (Claude), from titles and descriptions only. The precision range therefore mixes two errors: the proxy's and the AI rater's. This addendum compares the AI rater's decisions with a human's on the same pairs.
 
+Clarification of the original protocol (not a change): the replication procedure stops at 20 pairs, but its 12 repositories yield only 19 broad-only pairs in total, so the replication sample has 19 pairs. The README and the results table already report 19.
+
 ### Rater and blinding
 
 - One human rater who did not write Kefil and did not see the AI labels or rationales.
