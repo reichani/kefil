@@ -19,5 +19,6 @@ Detected-by: person
 Write it also when a person spotted the problem and asked the agent to fix it.
 "Cause: unknown" counts as a fix that is not linked: use it only if the cause
 really cannot be found. The Detected-by line is optional (person or check).
-A Cause line in a pull request that is not a fix is counted as an unlinked fix.
+Kefil counts any pull request with a Cause line as a fix, and as an escape of
+the pull request it names, so add it only to real fixes, not to follow-ups.
 -->
