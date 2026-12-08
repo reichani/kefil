@@ -10,6 +10,8 @@ Collection may be automatic inside the organization that runs Kefil. The collect
 
 Anything that leaves the organization leaves only as an aggregate table, and only after the organization's accountable human has approved it. This applies to this repository and to any other destination. Kefil prepares such a table but never sends it by itself. Kefil also collects nothing about who runs it or how often.
 
+One automatic lookup is the exception, and it is on by default: the ecosystem, name and version of each package a pull request adds are sent to OSV.dev to find known vulnerabilities (see How aggregate data is shared below). No counts, rates, descriptions or code are sent. An organization whose dependency names are themselves confidential turns the lookup off with `osv: false`.
+
 ## May enter
 
 - The method: formulas, priors, thresholds of the rating scale, and the code that computes them.
