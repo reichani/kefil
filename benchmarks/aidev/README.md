@@ -34,21 +34,21 @@ Run: download `pull_request.parquet` and `repository.parquet` from the dataset i
 | Google Jules | 8 | 525 | 47.3% | 1.8% | 6.8% |
 | All | 1,126 | 120,863 | 15.2% | 1.7% | 5.8% |
 
-Files: `agent_summary_2026Q1.csv` (the table above) and `channels_2026Q1_anonymized.csv` (one row per channel; repository names and identifiers removed, rows shuffled).
+Files: `agent_summary_2026Q1.csv` (the table above) and `channels_2026Q1_anonymized.csv` (one row per channel; repository names and identifiers removed, rows shuffled). The precision check (`precision_check_2026Q1.csv`) names repositories and pull-request numbers, because a label can only be checked against the public pull requests it refers to; it holds titles and a short excerpt, nothing else.
 
 ## What these numbers do and do not show
 
 - **Escapes are undercounted.** AIDev contains agent-authored pull requests only. Reverts and fixes made by humans are invisible, which is why the strict proxy finds only 90 escapes across 93,774 merged pull requests.
-- **The broad proxy is noisy.** A manual check of 19 randomly sampled broad matches found 14 clear escapes (the fix explicitly repairs what the earlier pull request broke or left incomplete), 3 ambiguous cases and 2 false matches (a pull request that superseded or merely mentioned the earlier one). Estimated precision: 74% to 89%.
+- **The broad proxy is noisy.** 1,956 of its 2,046 escapes come from the fix-title rule alone. A precision check under a protocol written before sampling ([PRECISION_PROTOCOL.md](PRECISION_PROTOCOL.md)) drew 50 of these matches uniformly at random: 22 clear escapes, 11 ambiguous and 17 false matches, a precision of 44% to 66% (Jeffreys 95% intervals 31–58% and 52–78%). False matches include URL anchors and issue numbers read as pull-request references, backports and release triggers. The first check of 6 December 2026 (19 matches, two per repository from 12 repositories), reproduced exactly and labelled again, gives 84% to 89%; clustering by repository likely explains the difference. One rater labelled all pairs from titles and descriptions. Because human fixes are also missing (above), the net direction of the bias in PD escape is unknown: read these escape rates as showing that the method runs and how wide the uncertainty is, not as true rates. Labels and rationales: [precision_check_2026Q1.csv](precision_check_2026Q1.csv); samples: `sample_pairs.py`.
 - **This is not a ranking of agents.** The broad proxy depends on writing habits: agents that routinely write "follow-up to #123" in descriptions produce more detectable escapes. Differences between agents mix quality, usage patterns and detection bias.
 - **The upper bound matters.** Even with hundreds of merged pull requests, the 95% upper bound of PD escape is typically three times the point estimate. This supports Kefil's use of the upper bound rather than the point estimate for expected loss.
 
 ## Next steps
 
 - Measure escapes with full repository history (including human reverts and fixes) for a small set of consenting projects.
-- Repeat the precision check on a larger, pre-registered sample.
+- A second, independent rater for the labelled pairs in `precision_check_2026Q1.csv`, and an escape signal better than title matching.
 - Test whether priors derived from this data predict small-channel outcomes better than the Jeffreys prior, before considering them as an alternative default.
 
 ## License of the outputs
 
-The CSV files in this folder are derived from the AIDev dataset and are licensed CC BY 4.0, like their source. Please cite: Li et al., *AIDev: Studying AI Coding Agents on GitHub*, MSR 2026, arXiv:2602.09185. The code in this folder (`aidev_pd.py`) is licensed under the repository's Apache License 2.0.
+The CSV files in this folder are derived from the AIDev dataset and are licensed CC BY 4.0, like their source. Please cite: Li et al., *AIDev: Studying AI Coding Agents on GitHub*, MSR 2026, arXiv:2602.09185. The code in this folder (`aidev_pd.py`, `sample_pairs.py`) is licensed under the repository's Apache License 2.0.
