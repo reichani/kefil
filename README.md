@@ -198,8 +198,9 @@ Where things are:
 | `src/kefil_cli.py` | Command line: `channels` (history per agent) and `pr` (rate one pull request, optionally post the comment). |
 | `action.yml`, `examples/workflows/kefil.yml` | The GitHub Action and the workflow to copy into your repository. `.github/workflows/kefil.yml` runs the Action on Kefil's own pull requests. |
 | `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |
+| `docs/ONTOLOGY.md`, `docs/ontology.json` | Kefil's concepts, their relations, English and Turkish names, credit-risk counterparts and nearest concepts in published work. The JSON is the source; the test keeps it in step with the code. |
 | `examples/demo/` | Synthetic demo data and the comments generated from it. |
-| `scripts/` | Regenerate derived files: `make_golden.py` (engine fixture), `make_manifest.py` (data checksums), `make_demo.py` (demo and calculator examples). Run the one that matches your change; the tests say when one is needed. |
+| `scripts/` | Regenerate derived files: `make_golden.py` (engine fixture), `make_manifest.py` (data checksums), `make_demo.py` (demo and calculator examples), `make_ontology_md.py` (concept tables in docs/ONTOLOGY.md). Run the one that matches your change; the tests say when one is needed. |
 | `tests/` | Golden outputs, data integrity, browser parity, demo and plain-language tests. |
 
 To open the calculator locally, serve the `docs/` folder (for example `python -m http.server -d docs`) and visit `http://localhost:8000`.
