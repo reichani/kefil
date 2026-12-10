@@ -10,7 +10,7 @@ Collection may be automatic inside the organization that runs Kefil. The collect
 
 Anything that leaves the organization leaves only as an aggregate table, and only after the organization's accountable human has approved it. This applies to this repository and to any other destination. Kefil prepares such a table but never sends it by itself. Kefil also collects nothing about who runs it or how often.
 
-One automatic lookup is the exception, and it is on by default: the ecosystem, name and version of each package a pull request adds are sent to OSV.dev to find known vulnerabilities (see How aggregate data is shared below). No counts, rates, descriptions or code are sent. An organization whose dependency names are themselves confidential turns the lookup off with `osv: false`.
+One automatic lookup is the exception, and it is on by default: the ecosystem, name and version of packages a pull request adds are sent to OSV.dev to find known vulnerabilities (see How aggregate data is shared below for exactly which packages). No counts, rates, descriptions or code are sent. An organization whose dependency names are themselves confidential, or that installs packages from a private registry, turns the lookup off with `osv: false`.
 
 ## May enter
 
@@ -32,7 +32,7 @@ One automatic lookup is the exception, and it is on by default: the ecosystem, n
 
 ## How aggregate data is shared
 
-A participating organization runs Kefil inside its own repository. The collector (`src/kefil_cli.py`, or the GitHub Action) reads pull-request descriptions and file paths there and outputs only counts, rates and the comment on that organization's own pull request ([COLLECTOR.md](COLLECTOR.md)). The only data that leaves that environment is the ecosystem, name and version of public packages a pull request adds, sent to OSV.dev to look up known vulnerabilities; this can be turned off (`osv: false`). Only the aggregate table (counts and computed rates per channel, per window) may be copied here, and only after the accountable human of that organization has approved it. Channel names may be replaced with neutral labels.
+A participating organization runs Kefil inside its own repository. The collector (`src/kefil_cli.py`, or the GitHub Action) reads pull-request descriptions and file paths there and outputs only counts, rates and the comment on that organization's own pull request ([COLLECTOR.md](COLLECTOR.md)). The only data that leaves that environment is the ecosystem, name and version of packages a pull request adds, sent to OSV.dev to look up known vulnerabilities. From `package-lock.json`, only packages resolved from the public npm registry (or with no resolved URL) are sent; linked, local and git packages are not. From `package.json` and `requirements*.txt`, every dependency pinned to one exact version is sent, because these files do not say which registry the package comes from; ranges, URLs and local paths are not sent. An organization that uses a private registry should therefore turn the lookup off (`osv: false`). Only the aggregate table (counts and computed rates per channel, per window) may be copied here, and only after the accountable human of that organization has approved it. Channel names may be replaced with neutral labels.
 
 ## When in doubt
 
