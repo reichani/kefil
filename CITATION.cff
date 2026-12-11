@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Kefil, please cite it as below."
+title: "Kefil: credit-risk ratings for AI agents"
+type: software
+authors:
+  - family-names: "Açar"
+    given-names: "Reyhan"
+repository-code: "https://github.com/reichani/kefil"
+url: "https://reichani.github.io/kefil/"
+license: Apache-2.0
+abstract: >-
+  Kefil rates the failure risk of write-capable AI agents for small
+  organizations, using the low-default-portfolio method from credit risk:
+  a Jeffreys prior, decisions on the 95% upper bound, and no rating below
+  30 closed units of work.
+keywords:
+  - ai-agents
+  - credit-risk
+  - ai-governance
+  - accountability

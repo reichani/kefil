@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Browser calculator
+    url: https://reichani.github.io/kefil/
+    about: Try Kefil on one agent's counts in your browser; nothing is sent anywhere.
+  - name: Message the maintainer
+    url: https://www.linkedin.com/in/reichanimpram
+    about: For a pilot without a technical setup, or anything you prefer not to post publicly.

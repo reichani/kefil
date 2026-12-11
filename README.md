@@ -1,8 +1,30 @@
 # Kefil
 
-Credit-risk ratings for the AI agents small teams depend on.
+Credit-risk ratings (AAA to D) for the AI agents small teams depend on.
+
+[![Try the calculator](https://img.shields.io/badge/try-browser%20calculator-blue)](https://reichani.github.io/kefil/)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-green)](#for-developers)
 
 *Kefil* is Turkish for a guarantor, the person who stands surety for a loan. The idea behind this project is simple: every AI agent that does work in your organization should have a kefil, a named human who answers for what the agent ships. Kefil gives that person a number to stand behind.
+
+Know how often each agent's work fails, and how closely to review its next change. Kefil estimates each agent's PD (probability of default) and each pull request's EL (expected loss) from the agent's own pull-request history, using the low-default-portfolio method from credit risk. It needs no paid service and no server of its own; besides GitHub it uses only the free OSV.dev vulnerability database, which can be turned off.
+
+**Quickstart.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml` in your repository, and give your agents the instructions in [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) so they add `Agent: <name>` to each pull request and `Cause: #<number>` to each fix. Kefil then comments on every agent pull request. It never merges anything and, with `fail-on: never`, never fails a check. To look first without installing anything, run the read-only command in [step 2 below](#run-it-on-your-repository) or open the [calculator](https://reichani.github.io/kefil/).
+
+**What it looks like.** This is the comment Kefil wrote on one of its own pull requests ([#27](https://github.com/reichani/kefil/pull/27)). The agent had no rated history yet, so Kefil asks a person to read the change:
+
+> **Kefil: This agent cannot be rated yet**
+>
+> Its history is too short for a rating. Someone should read every change.
+>
+> Why:
+> 1. This agent has 0 closed pull requests in the period; a rating needs at least 30.
+> 2. The change is 4 lines in 1 file.
+>
+> *Kefil does not decide; you do.*
+
+The same comment follows in Turkish, with a table of the numbers behind it. Comments for all five decisions are in the [synthetic demo](examples/demo/README.md).
 
 ## What it does
 
