@@ -31,7 +31,7 @@ Enough counts are not the same as complete counts. Missing information does not 
 | Attribution | Of all closed units in the repository or process in the window, the share whose author kind is known: a bot account, or an `Agent:` / `Ajan:` line (`Agent: none` declares a person) | at least 80% | With 80% attributed, a channel's closed count can be understated by at most a quarter (1 / 0.8 = 1.25) |
 | Cause links | Of the fix and revert units merged in the window, the share that names the unit it fixes (`Cause:` / `Neden:` line or a GitHub revert) | at least 50% | Escapes are rare and weigh most; below half linked, the unlinked fixes could more than double the escape count |
 
-Shares are compared in whole numbers (`attributed × 100 ≥ 80 × total`), so 12 of 15 passes exactly. A measure that was not taken is not checked: counts typed into the calculator are taken as they are. With no fixes in the window there is nothing to link, and the cause check passes. The thresholds are starting values, to be revisited after the first two pilots.
+Shares are compared in whole numbers (`attributed × 100 ≥ 80 × total`), so 12 of 15 passes exactly. A measure that was not taken is not checked: counts typed into the calculator are taken as they are. With no fixes in the window there is nothing to link, and the cause check passes. The thresholds are starting values, to be revisited after the first two pilots. These checks bound what is missing from the counts; how many defects the counts actually miss or wrongly include is measured separately, without changing the engine, as described in [CAPTURE-QUALITY.md](CAPTURE-QUALITY.md).
 
 ## Pull-request layer
 
