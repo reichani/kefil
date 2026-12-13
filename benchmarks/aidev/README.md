@@ -4,7 +4,7 @@ This folder runs Kefil's PD method on a public dataset of agent-authored pull re
 
 ## Data
 
-AIDev (Li et al., *AIDev: Studying AI Coding Agents on GitHub*, MSR 2026, arXiv:2602.09185), Hugging Face `hao-li/AIDev`, license CC BY 4.0. We use the `pull_request` and `repository` tables, which cover agent-authored pull requests in repositories with more than 100 stars: 361,296 pull requests in 25,402 repositories, created between 24 December 2024 and 31 March 2026, from six agents (Claude Code, Copilot, OpenAI Codex, Cursor, Devin, Google Jules). Each source repository keeps its own license.
+AIDev (Li et al., *AIDev: Studying AI Coding Agents on GitHub*, MSR 2026, arXiv:2602.09185), Hugging Face `hao-li/AIDev`, license CC BY 4.0. We use the `pull_request` and `repository` tables as published on Hugging Face: 361,296 agent-authored pull requests in 25,402 repositories, created between 24 December 2024 and 31 March 2026, from six agents (Claude Code, Copilot, OpenAI Codex, Cursor, Devin, Google Jules). The first version of the paper describes a curated subset of repositories with more than 100 stars (33,596 pull requests in 2,807 repositories); we have not verified whether a star threshold applies to the current tables, so these results make no claim about repository popularity. Each source repository keeps its own license.
 
 ## Method
 
