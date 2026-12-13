@@ -1,4 +1,4 @@
-"""Kefil external validation on AIDev (pop subset).
+"""Kefil external validation on AIDev (pull_request and repository tables).
 
 Channel = (repository, agent). For each channel and a time window:
   closed   = PRs closed in the window
