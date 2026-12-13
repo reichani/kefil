@@ -28,6 +28,7 @@ Kefil works in three steps. It does not measure an agent until a person has conf
 | `not_agents` | Branch prefixes or bot logins that are people's work or out of scope. Attributed, never rated |
 | `default_agent` | Optional. Any other branch belongs to this agent. Use it only when almost all unlabelled work comes from one agent; the report lists every branch prefix that fell to the default so a person can check it |
 | `owners` | Who answers for each agent: a name or a role, one line |
+| `default_owner` | Optional. Who answers for any agent without an `owners` entry, for example the founder of a small team |
 
 Every key is optional; an empty or missing file changes nothing. Agent names use lower-case letters, digits and `. _ / -`. Unknown keys are refused, so a typo is reported rather than ignored. `$comment` may hold a note.
 

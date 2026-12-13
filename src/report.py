@@ -201,7 +201,7 @@ def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hol
         out.append(f"| `{name}` | {how} | {a['closed']} | {last} | {a['owner'] or t['owner.none']} |")
     for name in analysis.idle:
         out.append(f"| `{name}` | - | 0 | {t['idle.row'].format(days=days + hold_back)} | "
-                   f"{agent_map.owners.get(name) or t['owner.none']} |")
+                   f"{agent_map.owner(name) or t['owner.none']} |")
 
     # 2. Trust
     out += ["", f"### {t['trust.h']}", "", t["trust.cols"], "|---|---|---|"]

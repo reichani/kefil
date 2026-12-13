@@ -60,6 +60,13 @@ class TestMapFile(unittest.TestCase):
         with self.assertRaises(amap.MapError):
             amap.load_map_text("{not json")
 
+    def test_default_owner(self):
+        m = amap.parse_map({"owners": {"a": "Editor"}, "default_owner": "Founder"})
+        self.assertEqual((m.owner("a"), m.owner("b")), ("Editor", "Founder"))
+        self.assertEqual(m.agents(), ["a"])            # default_owner names no agent
+        with self.assertRaises(amap.MapError):
+            amap.parse_map({"default_owner": "a | b"})
+
     def test_no_file_is_an_empty_map(self):
         self.assertTrue(amap.load_map_text(None).empty)
 

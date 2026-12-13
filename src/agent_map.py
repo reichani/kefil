@@ -46,11 +46,16 @@ class AgentMap:
     not_agents: tuple[str, ...] = ()        # branch prefixes or bot logins that are people or out of scope
     default_agent: str | None = None        # channel for any branch no prefix matches
     owners: dict[str, str] = field(default_factory=dict)            # agent -> who answers for it
+    default_owner: str | None = None        # who answers for any agent without an owners entry
     source: str | None = None               # where the map was read from, for the report
 
     @property
     def empty(self) -> bool:
-        return not (self.branch_prefixes or self.bots or self.not_agents or self.default_agent or self.owners)
+        return not (self.branch_prefixes or self.bots or self.not_agents or self.default_agent or self.owners
+                    or self.default_owner)
+
+    def owner(self, agent: str) -> str | None:
+        return self.owners.get(agent) or self.default_owner
 
     def agents(self) -> list[str]:
         """Every agent the map names, in a stable order."""
@@ -91,7 +96,8 @@ def parse_map(data, source: str | None = None) -> AgentMap:
     """Validate a map read from JSON. Unknown keys are refused, so a typo is not silently ignored."""
     if not isinstance(data, dict):
         raise MapError("the map must be a JSON object")
-    allowed = {"version", "branch_prefixes", "bots", "not_agents", "default_agent", "owners", "$comment"}
+    allowed = {"version", "branch_prefixes", "bots", "not_agents", "default_agent", "owners", "default_owner",
+               "$comment"}
     unknown = sorted(set(data) - allowed)
     if unknown:
         raise MapError(f"unknown key(s) in the map: {', '.join(unknown)}")
@@ -110,17 +116,19 @@ def parse_map(data, source: str | None = None) -> AgentMap:
             raise MapError("branch_prefixes keys must be non-empty strings")
         prefixes[k.strip()] = _clean_agent(v, f"branch_prefixes[{k!r}]")
     bots = {str(k).strip(): _clean_agent(v, f"bots[{k!r}]") for k, v in mapping("bots").items()}
-    owners = {}
-    for k, v in mapping("owners").items():
-        if not isinstance(v, str) or not v.strip() or len(v) > _OWNER_MAX or "\n" in v:
-            raise MapError(f"owners[{k!r}] must be a short one-line name or role")
-        owners[_clean_agent(k, "owners")] = v.strip()
+    def one_line(v, where):
+        if not isinstance(v, str) or not v.strip() or len(v) > _OWNER_MAX or "\n" in v or "|" in v:
+            raise MapError(f"{where} must be a short one-line name or role")
+        return v.strip()
+
+    owners = {_clean_agent(k, "owners"): one_line(v, f"owners[{k!r}]") for k, v in mapping("owners").items()}
+    default_owner = one_line(data["default_owner"], "default_owner") if data.get("default_owner") else None
     not_agents = data.get("not_agents") or []
     if not isinstance(not_agents, list) or not all(isinstance(x, str) and x.strip() for x in not_agents):
         raise MapError("not_agents must be a list of branch prefixes or bot logins")
     default = data.get("default_agent")
     default = _clean_agent(default, "default_agent") if default else None
-    return AgentMap(prefixes, bots, tuple(x.strip() for x in not_agents), default, owners, source)
+    return AgentMap(prefixes, bots, tuple(x.strip() for x in not_agents), default, owners, default_owner, source)
 
 
 def load_map_text(text: str | None, source: str | None = None) -> AgentMap:
@@ -215,7 +223,7 @@ def analyse(prs, agent_map: AgentMap, window=None, agent_keys=("Agent", "Ajan"))
         inside = window is None or window.contains(p["closed_at"])
         agent, how, attributed = attribute(p, agent_map, agent_keys)
         if agent:
-            a = agents.setdefault(agent, {"how": set(), "closed": 0, "last": None, "owner": agent_map.owners.get(agent)})
+            a = agents.setdefault(agent, {"how": set(), "closed": 0, "last": None, "owner": agent_map.owner(agent)})
             a["how"].add(how)
             a["closed"] += inside
             if a["last"] is None or p["closed_at"] > a["last"]:
@@ -241,7 +249,7 @@ def analyse(prs, agent_map: AgentMap, window=None, agent_keys=("Agent", "Ajan"))
             unattributed += 1
 
     idle = [a for a in agent_map.agents() if a not in agents]
-    no_owner = sorted(a for a in agents if not agent_map.owners.get(a))
+    no_owner = sorted(a for a in agents if not agent_map.owner(a))
     sources = sorted(unmapped.values(), key=lambda s: (-s.closed, s.key))
     suggestion: dict = {}
     for s in sources:
