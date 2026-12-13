@@ -194,7 +194,7 @@ class ContentsGitHub(FakeGitHubAPI):
             import urllib.parse
             u = urllib.parse.urlparse(url)
             path = urllib.parse.unquote(u.path.split("/contents/", 1)[1])
-            ref = dict(urllib.parse.parse_qsl(u.query))["ref"]
+            ref = dict(urllib.parse.parse_qsl(u.query)).get("ref")   # None: default branch (agent map)
             text = self.contents.get((ref, path))
             if text is None:
                 raise urllib.error.HTTPError(url, 404, "nf", {}, None)

@@ -176,11 +176,14 @@ class Collection:
 
 def _norm(pr: dict) -> dict:
     labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
+    user = pr.get("user") or {}
     return {
         "number": int(pr["number"]),
         "title": pr.get("title") or "",
         "body": pr.get("body") or "",
-        "bot": ((pr.get("user") or {}).get("type") == "Bot"),
+        "bot": user.get("type") == "Bot",
+        "login": user.get("login") if user.get("type") == "Bot" else None,
+        "branch": ((pr.get("head") or {}).get("ref")) or "",
         "labels": labels,
         "closed_at": parse_time(pr.get("closed_at")),
         "merged_at": parse_time(pr.get("merged_at")),
@@ -188,12 +191,14 @@ def _norm(pr: dict) -> dict:
 
 
 def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
-                   cause_keys=DEFAULT_CAUSE_KEYS, repo: str | None = None) -> Collection:
+                   cause_keys=DEFAULT_CAUSE_KEYS, repo: str | None = None, agent_map=None) -> Collection:
     """Channel counts for closed pull requests in `window` (docs/COLLECTOR.md).
 
     `prs` is any iterable of GitHub pull-request objects (REST API shape). Fix
     pull requests are looked for in all of `prs`, including those closed after
     the window, because escapes surface after the work they belong to.
+    `agent_map` (agent_map.AgentMap) ties pull requests without an agent line or
+    label to an agent by bot account or branch prefix (docs/AGENT-MAP.md).
     """
     # A pull request can appear twice when the listing shifts between pages;
     # each number is counted once.
@@ -233,8 +238,12 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
             continue
         units_total += 1
         agent, human = parse_author(p["body"], p["labels"], agent_keys)
+        if agent is None and not human and agent_map is not None:
+            agent, how = agent_map.resolve(p["branch"], p["login"])
+            human = how == "not-agent"
         if agent is None:
-            # A bot account or `Agent: none` is attributed but has no channel name.
+            # A bot account, `Agent: none` or a mapped non-agent source is attributed
+            # but has no channel name.
             if not (human or p["bot"]):
                 unattributed += 1
             continue
@@ -357,6 +366,32 @@ class GitHub:
             if "(404)" in str(e):
                 return None
             raise
+
+    def repo_file(self, path: str) -> str | None:
+        """A file's text on the default branch, or None if it does not exist."""
+        try:
+            return self._request("GET", f"/repos/{self.repo}/contents/{urllib.parse.quote(path)}", raw=True)
+        except APIError as e:
+            if "(404)" in str(e):
+                return None
+            raise
+
+    def upsert_issue(self, title: str, body: str, marker: str) -> str:
+        """Edit the open issue that carries `marker`, or create one. Returns its URL."""
+        for page in range(1, 6):
+            batch = self._request("GET", f"/repos/{self.repo}/issues",
+                                  {"state": "open", "per_page": 100, "page": page})
+            if not batch:
+                break
+            for i in batch:
+                if "pull_request" not in i and marker in (i.get("body") or ""):
+                    done = self._request("PATCH", f"/repos/{self.repo}/issues/{int(i['number'])}",
+                                         payload={"title": title, "body": body})
+                    return (done or {}).get("html_url", f"#{i['number']}")
+            if len(batch) < 100:
+                break
+        done = self._request("POST", f"/repos/{self.repo}/issues", payload={"title": title, "body": body})
+        return (done or {}).get("html_url", "")
 
     def upsert_comment(self, number: int, body: str, marker: str) -> str:
         """Edit Kefil's earlier comment on the pull request, or create one."""

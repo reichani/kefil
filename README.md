@@ -36,7 +36,7 @@ For each agent channel, Kefil estimates:
 - **EL (expected loss)** for each pull request the agent opens: PD weighted by how much the change touches (its exposure) and how bad a failure in that area would be (its severity).
 - **A rating and a review decision** for that pull request. A channel itself is either rated or not rated (NR): it needs at least 30 closed units of work before its pull requests get a rating.
 
-Today Kefil is a Python engine with no dependencies, a collector that reads a repository's pull-request history, a GitHub Action that comments on each agent pull request, a browser calculator and a plain-language comment in English and Turkish. The Action is advisory: it comments but does not fail checks unless you ask it to. Agents that should be working but leave no trace are found when the agent map is drawn up with the team; detecting them automatically is planned. Kefil needs no paid service and no server of its own; besides GitHub it uses only the free public OSV.dev database of known vulnerabilities, which can be turned off.
+Today Kefil is a Python engine with no dependencies, a collector that reads a repository's pull-request history, an agent map and a weekly plain-language report, a GitHub Action that comments on each agent pull request, a browser calculator and a plain-language comment in English and Turkish. The Action is advisory: it comments but does not fail checks unless you ask it to. Agents named in the agent map that closed no pull request in the period are listed as idle in the weekly report; agents that work outside a repository (an inbox, a shared drive) are still found when the agent map is drawn up with the team. Kefil needs no paid service and no server of its own; besides GitHub it uses only the free public OSV.dev database of known vulnerabilities, which can be turned off.
 
 ## Who it is for
 
@@ -85,10 +85,14 @@ Small organizations have little data, and zero observed escapes is not proof of 
 
 Kefil never merges anything. It tells a person how much care a change needs, and why.
 
+## Map first, then measure
+
+Kefil does not rate an agent until a person has confirmed which work is that agent's. `kefil_cli.py map` lists every agent that worked in the repository, how it was recognised (an `Agent:` line, a bot account or a branch prefix), and what is still unmapped; a person confirms the answer in `.github/kefil-map.json`, a small file reviewed like any other change. `kefil_cli.py report` then writes a weekly plain-language report to one issue: who worked, how far each agent can be trusted, and what needs a decision. Teams that name their branches by agent (`content/`, `claude/`) need no new habit. See [docs/AGENT-MAP.md](docs/AGENT-MAP.md) and the [weekly workflow](examples/workflows/kefil-report.yml).
+
 ## What Kefil needs from your repository
 
 - Pull-request history, read through the GitHub API.
-- A way to tell which agent made each pull request: a bot account, an `Agent: <name>` line or a label `agent:<name>`. Kefil also reads `Ajan:`, so a team does not have to change the convention it already uses; `Agent: none` declares that a person made the change. Pull requests without any of these are not rated and are counted as unattributed.
+- A way to tell which agent made each pull request: a bot account, an `Agent: <name>` line, a label `agent:<name>`, or a branch prefix or bot account in the agent map. Kefil also reads `Ajan:`, so a team does not have to change the convention it already uses; `Agent: none` declares that a person made the change. Pull requests without any of these are not rated and are counted as unattributed.
 - A way to tell what each fix fixes: a `Cause: #NNN` (or `Neden: #NNN`) line in the fix pull request, or GitHub's own revert pull request. This is how an escape is counted.
 - Kefil checks that this information is complete enough before it rates a channel (at least 80% of work attributed, at least half of fixes linked, a window of at least 60 days). If it is not, the channel is reported as not rated, with what is missing and how to fill it in. See [data sufficiency](docs/RISK-ENGINE.md#data-sufficiency).
 - A short record of your agents: who owns each one, where it can write and how its work is checked. Until Kefil collects this itself, it is drawn up as an agent map with the team.
@@ -217,7 +221,8 @@ Where things are:
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
 | `src/osv.py` | Finds the dependencies a pull request adds (npm, PyPI) and their known vulnerabilities on OSV.dev. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md#dependency-vulnerabilities-srcosvpy). |
 | `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
-| `src/kefil_cli.py` | Command line: `channels` (history per agent) and `pr` (rate one pull request, optionally post the comment). |
+| `src/kefil_cli.py` | Command line: `channels` (history per agent), `pr` (rate one pull request, optionally post the comment), `map` (which agents worked and what the map is missing) and `report` (the weekly plain-language report). |
+| `src/agent_map.py`, `src/report.py` | The agent map (analyse, then a person confirms `.github/kefil-map.json`) and the weekly report. Defined in [docs/AGENT-MAP.md](docs/AGENT-MAP.md). |
 | `action.yml`, `examples/workflows/kefil.yml` | The GitHub Action and the workflow to copy into your repository. `.github/workflows/kefil.yml` runs the Action on Kefil's own pull requests. |
 | `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |
 | `docs/ONTOLOGY.md`, `docs/ontology.json` | Kefil's concepts, their relations, English and Turkish names, credit-risk counterparts and nearest concepts in published work. The JSON is the source; the test keeps it in step with the code. |

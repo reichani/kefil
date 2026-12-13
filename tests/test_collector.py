@@ -252,6 +252,11 @@ class FakeGitHubAPI:
         if method != "GET" and self.write_status:
             raise urllib.error.HTTPError(req.full_url, self.write_status, "err", {}, None)
         page, per = int(q.get("page", 1)), int(q.get("per_page", 30))
+        if path.startswith("/contents/"):
+            text = getattr(self, "files_on_default", {}).get(urllib.parse.unquote(path[len("/contents/"):]))
+            if text is None:
+                raise urllib.error.HTTPError(req.full_url, 404, "nf", {}, None)
+            return _RawText(text)
         if path == "/pulls":
             data = self.pulls[(page - 1) * per: page * per]
         elif path.startswith("/pulls/") and path.endswith("/files"):
@@ -276,6 +281,17 @@ class FakeGitHubAPI:
         else:
             raise AssertionError(f"unexpected {method} {path}")
         return _Resp(data)
+
+
+class _RawText(io.BytesIO):
+    def __init__(self, text):
+        super().__init__(text.encode())
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
 
 
 class _Resp(io.BytesIO):
