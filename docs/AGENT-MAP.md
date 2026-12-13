@@ -65,6 +65,18 @@ The numbers behind every sentence are in a collapsed section at the end. With `-
 
 The report contains agent names, counts, dates and the owners written in the map. It contains no pull-request titles, descriptions or diffs, and it stays in the repository that runs it ([DATA-BOUNDARY.md](DATA-BOUNDARY.md)).
 
+## Scanning repositories
+
+Before a map exists, a team often does not know where its agents are. `python src/kefil_cli.py scan --owner NAME` (every repository of an organization or user that the token can see; archived repositories and forks are skipped unless asked) or `scan --repos owner/a,owner/b` looks for three kinds of evidence in each repository:
+
+| Evidence | Where | What it suggests |
+|---|---|---|
+| Pull requests | The last 90 days, analysed as above, with the repository's map if it has one | Agents that already open pull requests, and branch prefixes and bots still to map |
+| Agent configuration | Instruction files (`CLAUDE.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules`, `.windsurfrules`) and agent definitions (`.claude/agents/*.md`, `.github/agents/*.md`, `.cursor/rules/*`) on the default branch | Which AI tools are set up to work there, and which defined agents never appear in pull-request history (often agents that run inside another agent; they need an owner, not a channel) |
+| AI workflows | GitHub Actions workflows that call an AI model or agent: Claude Code Action, the Claude Agent SDK or CLI, OpenAI Codex or API, Gemini, Aider, GitHub Copilot CLI, or an Anthropic or OpenAI API key | Automation that acts as an agent; for each, whether it runs on a schedule and whether it can write (write permission, `git push`, `gh pr create`) |
+
+The markers are heuristics, matched outside comment lines: a scan proposes, a person confirms. For each repository without a map the scan prints a starting map from the unmapped branch prefixes and bots. It reads file names and workflow files only; no pull-request titles, descriptions, diffs or code enter its output.
+
 ## Running it every week
 
 Copy [examples/workflows/kefil-report.yml](../examples/workflows/kefil-report.yml) to `.github/workflows/` in your repository.
