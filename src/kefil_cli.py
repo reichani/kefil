@@ -3,9 +3,13 @@
 
     python src/kefil_cli.py channels --repo owner/name
     python src/kefil_cli.py pr --repo owner/name --number 42 [--post]
+    python src/kefil_cli.py map --repo owner/name
+    python src/kefil_cli.py report --repo owner/name [--lang tr,en] [--post]
 
 `channels` prints each agent channel's counts and PD over the lookback window.
 `pr` rates one pull request and prints (or posts) Kefil's comment.
+`map` lists the agents that worked and what the agent map is missing.
+`report` writes the plain-language weekly report (docs/AGENT-MAP.md).
 
 Set GITHUB_TOKEN for private repositories, for higher API limits and to post
 comments. Standard library only; see docs/COLLECTOR.md.
@@ -13,6 +17,7 @@ comments. Standard library only; see docs/COLLECTOR.md.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import dataclasses
 import re
 import csv
@@ -25,9 +30,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from collector import (DEFAULT_AGENT_KEYS, DEFAULT_CAUSE_KEYS, DEFAULT_DAYS, DEFAULT_HOLD_BACK,  # noqa: E402
                        APIError, ChannelCounts, CollectorError, GitHub, Window, change_from_files,
-                       count_channels, parse_agent)
+                       count_channels, parse_author)
 import osv as osv_mod  # noqa: E402
 from plain_language import MESSAGES, render_comment  # noqa: E402
+import agent_map as amap  # noqa: E402
+import report as report_mod  # noqa: E402
 from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
 MARKER = "<!-- kefil:pr-comment -->"
@@ -85,14 +92,83 @@ def _window_text(w: Window) -> str:
     return f"{w.start.date()} to {w.end.date()} (end exclusive)"
 
 
+def _load_map(args, gh_factory):
+    """The agent map: --map FILE, else .github/kefil-map.json on the default branch
+    (read through the API), else an empty map. --no-map ignores any map."""
+    if getattr(args, "no_map", False):
+        return amap.AgentMap()
+    if getattr(args, "map", None):
+        with open(args.map, encoding="utf-8") as f:
+            return amap.load_map_text(f.read(), args.map)
+    if args.input:
+        return amap.AgentMap()
+    text = gh_factory(args.repo).repo_file(amap.MAP_PATH)
+    return amap.load_map_text(text, amap.MAP_PATH if text is not None else None)
+
+
+def _collect(args, gh_factory):
+    window = Window.lookback(args.days, args.hold_back)
+    prs = _load_input(args.input) if args.input else gh_factory(args.repo).closed_pulls_since(window.start)
+    agent_map = _load_map(args, gh_factory)
+    agent_keys = _keys(args.agent_keys, DEFAULT_AGENT_KEYS)
+    col = count_channels(prs, window, agent_keys, _keys(args.cause_keys, DEFAULT_CAUSE_KEYS),
+                         repo=args.repo, agent_map=agent_map)
+    analysis = amap.analyse(prs, agent_map, window=window, agent_keys=agent_keys)
+    return window, prs, agent_map, col, analysis
+
+
+def cmd_map(args, gh_factory) -> int:
+    window, _, agent_map, _, a = _collect(args, gh_factory)
+    if args.format == "json":
+        print(json.dumps({
+            "map": agent_map.source,
+            "agents": {n: {"recognised_by": sorted(v["how"]), "closed": v["closed"],
+                           "last": v["last"].isoformat() if v["last"] else None, "owner": v["owner"]}
+                       for n, v in a.agents.items()},
+            "unmapped": [{"kind": s.kind, "source": s.key, "closed": s.closed} for s in a.unmapped],
+            "idle": a.idle, "no_owner": a.no_owner, "unattributed": a.unattributed,
+            "suggestion": a.suggestion}, indent=2, ensure_ascii=False))
+        return 0
+    print(f"Pull requests closed {_window_text(window)}: {a.total}")
+    print(f"Map: {agent_map.source or 'none (' + amap.MAP_PATH + ' not found)'}")
+    print("\n| Agent | Recognised by | Closed | Last | Owner |\n|---|---|---|---|---|")
+    for n, v in a.agents.items():
+        print(f"| `{n}` | {', '.join(sorted(v['how']))} | {v['closed']} | "
+              f"{v['last'].date() if v['last'] else '-'} | {v['owner'] or '-'} |")
+    for s in a.unmapped:
+        print(f"Not mapped ({s.kind}): {s.key} - {s.closed} closed")
+    if a.idle:
+        print(f"In the map, no work in the period: {', '.join(a.idle)}")
+    if a.no_owner:
+        print(f"No owner in the map: {', '.join(a.no_owner)}")
+    print(f"Tied to no one: {a.unattributed}")
+    if a.suggestion:
+        print(f"\nSuggested addition to {amap.MAP_PATH}:\n{json.dumps(a.suggestion, indent=2, ensure_ascii=False)}")
+    return 0
+
+
+def cmd_report(args, gh_factory) -> int:
+    langs = _langs(args.lang)
+    window, _, agent_map, col, a = _collect(args, gh_factory)
+    text = report_mod.build_all(args.repo, col, a, agent_map, args.hold_back, langs)
+    print(text)
+    _write_summary(text)
+    if args.post:
+        title = report_mod.TEXT[langs[0]]["title"].format(date=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+        url = gh_factory(args.repo).upsert_issue(title, text, report_mod.MARKER)
+        print(f"Kefil report written: {url}", file=sys.stderr)
+    return 0
+
+
 def cmd_channels(args, gh_factory) -> int:
     window = Window.lookback(args.days, args.hold_back)
     if args.input:
         prs = _load_input(args.input)
     else:
         prs = gh_factory(args.repo).closed_pulls_since(window.start)
+    agent_map = _load_map(args, gh_factory) if (args.map or args.input is None) and not args.no_map else None
     col = count_channels(prs, window, _keys(args.agent_keys, DEFAULT_AGENT_KEYS),
-                         _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo)
+                         _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo, agent_map=agent_map)
     rows = _channel_rows(col)
     if args.format == "json":
         print(json.dumps({"window": {"start": col.window.start.isoformat(), "end": col.window.end.isoformat()},
@@ -170,10 +246,14 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     agent_keys = _keys(args.agent_keys, DEFAULT_AGENT_KEYS)
     pr = gh.pull(args.number)
     labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
-    agent = parse_agent(pr.get("body"), labels, agent_keys)
+    agent, human = parse_author(pr.get("body"), labels, agent_keys)
+    agent_map = _load_map(args, gh_factory) if not human else amap.AgentMap()
+    if agent is None and not human:
+        login = (pr.get("user") or {}).get("login") if (pr.get("user") or {}).get("type") == "Bot" else None
+        agent, _how = agent_map.resolve((pr.get("head") or {}).get("ref"), login)
     if agent is None:
-        msg = (f"Pull request #{args.number} has no `{agent_keys[0]}: <name>` line and no `agent:<name>` label, "
-               "so Kefil treats it as human work and does not rate it.")
+        msg = (f"Pull request #{args.number} has no `{agent_keys[0]}: <name>` line, no `agent:<name>` label "
+               f"and no entry in the agent map, so Kefil treats it as human work and does not rate it.")
         print(msg)
         _write_summary(f"Kefil: {msg}")
         _write_outputs(decision="SKIPPED", rating="", agent="")
@@ -182,7 +262,8 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     window = Window.lookback(args.days, args.hold_back)
     prs = _load_input(args.input) if args.input else gh.closed_pulls_since(window.start)
     col = count_channels([p for p in prs if int(p["number"]) != int(args.number)], window,
-                         agent_keys, _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo)
+                         agent_keys, _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo,
+                         agent_map=agent_map)
     counts = col.channels.get(agent, ChannelCounts())
     history = counts.history()
     files = gh.pull_files(args.number)
@@ -236,10 +317,21 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--cause-keys", default=",".join(DEFAULT_CAUSE_KEYS),
                         help="comma-separated keywords of the cause line (default: Cause,Neden)")
         sp.add_argument("--input", help="read closed pull requests from this JSON file instead of the API")
+        sp.add_argument("--map", help=f"agent map JSON file (default: {amap.MAP_PATH} on the default branch)")
+        sp.add_argument("--no-map", action="store_true", help="ignore any agent map")
 
     ch = sub.add_parser("channels", help="counts and PD for every agent channel")
     common(ch)
     ch.add_argument("--format", choices=["table", "json", "csv"], default="table")
+
+    mp = sub.add_parser("map", help="which agents worked, how they were recognised, and what the map is missing")
+    common(mp)
+    mp.add_argument("--format", choices=["table", "json"], default="table")
+
+    rp = sub.add_parser("report", help="plain-language agent report: map, trust, decisions")
+    common(rp)
+    rp.add_argument("--lang", default="tr", help=f"report languages, comma-separated: {', '.join(LANGS)} (default tr)")
+    rp.add_argument("--post", action="store_true", help="create or update the report issue in the repository")
 
     pr = sub.add_parser("pr", help="rate one pull request")
     common(pr)
@@ -259,10 +351,14 @@ def main(argv=None, gh_factory=None, osv_factory=None) -> int:
     args = build_parser().parse_args(argv)
     gh_factory = gh_factory or (lambda repo: GitHub(repo))
     try:
-        if args.input is None and args.command == "channels":
+        if args.input is None and args.command in ("channels", "map", "report"):
             GitHub(args.repo, token="")        # validates the repository name early
         if args.command == "pr":
             return cmd_pr(args, gh_factory, osv_factory)
+        if args.command == "map":
+            return cmd_map(args, gh_factory)
+        if args.command == "report":
+            return cmd_report(args, gh_factory)
         return cmd_channels(args, gh_factory)
     except APIError as e:
         if getattr(args, "soft_errors", False):

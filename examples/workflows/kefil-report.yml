@@ -1,0 +1,38 @@
+# Copy this file to .github/workflows/kefil-report.yml in your repository.
+# Every Monday Kefil writes a plain-language report to one issue (edited in place):
+# which agents worked, how far each can be trusted, and what needs your decision.
+# It reads pull-request metadata and .github/kefil-map.json; it writes nothing else.
+# See docs/AGENT-MAP.md.
+name: kefil-report
+
+on:
+  schedule:
+    - cron: "40 5 * * 1"   # Mondays 05:40 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read           # to read .github/kefil-map.json
+  pull-requests: read
+  issues: write            # to write the report issue
+
+concurrency:
+  group: kefil-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # For production, replace main with a full commit SHA of reichani/kefil.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reichani/kefil
+          ref: main
+          path: kefil
+          persist-credentials: false
+      - name: Kefil report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 kefil/src/kefil_cli.py report --repo "$REPO" --lang en --post

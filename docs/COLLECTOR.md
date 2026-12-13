@@ -20,8 +20,9 @@ The lines are the same ones `src/trailers.py` reads, so a team keeps the convent
 
 1. The first line of the description of the form `Agent: <name>` or `Ajan: <name>`, outside fenced code blocks. Markdown emphasis is ignored, so `**Agent:** name` and ``Agent: `name` `` also count. The keywords are case-insensitive and can be changed with `--agent-keys` (default `Agent,Ajan`). An unfilled placeholder in angle brackets (`Agent: <name>`) is not a name. `Agent: none` (or `human`, `yok`, `insan`) declares that a person made the change: no channel, but attributed.
 2. Otherwise a label `agent:<name>`.
-3. Otherwise, a pull request opened by a bot account (GitHub user type `Bot`) is attributed but has no channel name; give such a bot an agent line or label to rate it.
-4. Otherwise the pull request is unattributed. It is not rated and is reported as a separate count, so that missing agent lines are visible; too many of them stop every channel from being rated (see Data sufficiency below).
+3. Otherwise the agent map, if the repository has one (`.github/kefil-map.json`, or `--map FILE`): a branch prefix, a bot account, a declared non-agent source, or a default agent. The file and its rules are in [AGENT-MAP.md](AGENT-MAP.md).
+4. Otherwise, a pull request opened by a bot account (GitHub user type `Bot`) is attributed but has no channel name; give such a bot an agent line, a label or a map entry to rate it.
+5. Otherwise the pull request is unattributed. It is not rated and is reported as a separate count, so that missing agent lines are visible; too many of them stop every channel from being rated (see Data sufficiency below).
 
 Channel names are cleaned before use: lower case, only letters, digits and `. _ / -` (any other run of characters becomes `-`), at most 64 characters. The name comes from text the pull-request author controls, and Kefil prints it in a comment and a workflow output; cleaning means it can never mention a person or team, close a code span or break an output line.
 
