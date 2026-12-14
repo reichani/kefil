@@ -5,11 +5,13 @@
     python src/kefil_cli.py pr --repo owner/name --number 42 [--post]
     python src/kefil_cli.py map --repo owner/name
     python src/kefil_cli.py report --repo owner/name [--lang tr,en] [--post]
+    python src/kefil_cli.py scan --owner NAME | --repos owner/a,owner/b
 
 `channels` prints each agent channel's counts and PD over the lookback window.
 `pr` rates one pull request and prints (or posts) Kefil's comment.
 `map` lists the agents that worked and what the agent map is missing.
 `report` writes the plain-language weekly report (docs/AGENT-MAP.md).
+`scan` finds agent work across repositories and proposes a map for each.
 
 Set GITHUB_TOKEN for private repositories, for higher API limits and to post
 comments. Standard library only; see docs/COLLECTOR.md.
@@ -35,6 +37,7 @@ import osv as osv_mod  # noqa: E402
 from plain_language import MESSAGES, render_comment  # noqa: E402
 import agent_map as amap  # noqa: E402
 import report as report_mod  # noqa: E402
+import scan as scan_mod  # noqa: E402
 from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
 MARKER = "<!-- kefil:pr-comment -->"
@@ -157,6 +160,27 @@ def cmd_report(args, gh_factory) -> int:
         title = report_mod.TEXT[langs[0]]["title"].format(date=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
         url = gh_factory(args.repo).upsert_issue(title, text, report_mod.MARKER)
         print(f"Kefil report written: {url}", file=sys.stderr)
+    return 0
+
+
+def cmd_scan(args, gh_factory) -> int:
+    langs = _langs(args.lang)
+    if bool(args.repos) == bool(args.owner):
+        raise CollectorError("give either --repos owner/a,owner/b or --owner NAME")
+    repos = ([r.strip() for r in args.repos.split(",") if r.strip()] if args.repos
+             else scan_mod.list_repos(gh_factory, args.owner, args.include_archived, args.include_forks))
+    window = Window.lookback(args.days, args.hold_back)
+    agent_keys = _keys(args.agent_keys, DEFAULT_AGENT_KEYS)
+    scans = []
+    for r in repos:
+        print(f"scanning {r}", file=sys.stderr)
+        scans.append(scan_mod.scan_repo(gh_factory(r), window, agent_keys))
+    if args.format == "json":
+        print(json.dumps(scan_mod.as_json(scans), indent=2, ensure_ascii=False))
+    else:
+        text = "\n---\n\n".join(scan_mod.render(scans, args.days, lang) for lang in langs)
+        print(text)
+        _write_summary(text)
     return 0
 
 
@@ -333,6 +357,17 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--lang", default="tr", help=f"report languages, comma-separated: {', '.join(LANGS)} (default tr)")
     rp.add_argument("--post", action="store_true", help="create or update the report issue in the repository")
 
+    sc = sub.add_parser("scan", help="find agent work across repositories: pull requests, agent files, AI workflows")
+    sc.add_argument("--repos", help="comma-separated owner/name list")
+    sc.add_argument("--owner", help="scan every repository of this organization or user that the token can see")
+    sc.add_argument("--include-archived", action="store_true")
+    sc.add_argument("--include-forks", action="store_true")
+    sc.add_argument("--days", type=int, default=DEFAULT_DAYS, help=f"pull-request lookback in days (default {DEFAULT_DAYS})")
+    sc.add_argument("--hold-back", type=int, default=DEFAULT_HOLD_BACK)
+    sc.add_argument("--agent-keys", default=",".join(DEFAULT_AGENT_KEYS))
+    sc.add_argument("--lang", default="tr", help=f"languages, comma-separated: {', '.join(LANGS)} (default tr)")
+    sc.add_argument("--format", choices=["markdown", "json"], default="markdown")
+
     pr = sub.add_parser("pr", help="rate one pull request")
     common(pr)
     pr.add_argument("--number", type=int, required=True, help="pull request number")
@@ -351,6 +386,8 @@ def main(argv=None, gh_factory=None, osv_factory=None) -> int:
     args = build_parser().parse_args(argv)
     gh_factory = gh_factory or (lambda repo: GitHub(repo))
     try:
+        if args.command == "scan":
+            return cmd_scan(args, gh_factory)
         if args.input is None and args.command in ("channels", "map", "report"):
             GitHub(args.repo, token="")        # validates the repository name early
         if args.command == "pr":
