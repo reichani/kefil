@@ -43,6 +43,14 @@ class TestTrailers(unittest.TestCase):
         self.assertTrue(t.is_fix)
         self.assertFalse(t.linked)
 
+    def test_unfilled_placeholders_are_ignored(self):
+        t = parse("x", "Agent: <name>\nCause: <#number>")
+        self.assertIsNone(t.agent)
+        self.assertFalse(t.attributed)
+        self.assertFalse(t.is_fix)
+        t = parse("x", "Agent: <name>\nAgent: dev\nCause: #7")
+        self.assertEqual((t.agent, t.causes), ("dev", (7,)))
+
     def test_key_must_start_a_line(self):
         self.assertIsNone(parse("x", "See the Agent: field in the docs").agent)
         self.assertFalse(parse("x", "The root cause: unclear").is_fix)
