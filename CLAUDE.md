@@ -1,0 +1,33 @@
+# Working in this repository
+
+Kefil rates its own pull requests, so every pull request you open here is measured. Two lines in the description decide how it is counted (docs/AGENT-INSTRUCTIONS.md).
+
+## Agent line
+
+End every pull request description with exactly this line, outside any code block:
+
+```text
+Agent: claude-gelistirme
+```
+
+Use this name and no other, not `claude` or a variant: a second spelling would be counted as a separate agent (the agent map in `.github/kefil-map.json` lists the names it knows). A change a person made writes `Agent: none`.
+
+## Cause line on fixes
+
+If the pull request fixes or reverts a defect in an earlier merged pull request, add a line naming it:
+
+```text
+Cause: #123
+```
+
+`Neden: #123` is the same line in Turkish. Write it also when a person noticed the problem and asked you to fix it. Find the pull request that introduced the problem first (`git log`, `git blame`, the pull-request history). Write `Cause: unknown` only if the search finds nothing, and say in the description what you checked. A pull request that only continues or extends earlier work is not a fix and gets no Cause line, because the line counts the earlier work as defective.
+
+## Checks
+
+The `agent-lines` workflow warns, without failing, when one of these lines is missing or names an agent the map does not know. Fix the description when it warns.
+
+Run the tests before opening a pull request (standard library only):
+
+```text
+python -m unittest discover -s tests
+```

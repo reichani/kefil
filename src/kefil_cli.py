@@ -6,12 +6,14 @@
     python src/kefil_cli.py map --repo owner/name
     python src/kefil_cli.py report --repo owner/name [--lang tr,en] [--post]
     python src/kefil_cli.py scan --owner NAME | --repos owner/a,owner/b
+    python src/kefil_cli.py check --event "$GITHUB_EVENT_PATH" [--map FILE]
 
 `channels` prints each agent channel's counts and PD over the lookback window.
 `pr` rates one pull request and prints (or posts) Kefil's comment.
 `map` lists the agents that worked and what the agent map is missing.
 `report` writes the plain-language weekly report (docs/AGENT-MAP.md).
 `scan` finds agent work across repositories and proposes a map for each.
+`check` warns when a pull request's Agent or Cause line will not count as intended.
 
 Set GITHUB_TOKEN for private repositories, for higher API limits and to post
 comments. Standard library only; see docs/COLLECTOR.md.
@@ -275,6 +277,7 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     if agent is None and not human:
         login = (pr.get("user") or {}).get("login") if (pr.get("user") or {}).get("type") == "Bot" else None
         agent, _how = agent_map.resolve((pr.get("head") or {}).get("ref"), login)
+    agent = agent_map.canonical(agent)
     if agent is None:
         msg = (f"Pull request #{args.number} has no `{agent_keys[0]}: <name>` line, no `agent:<name>` label "
                f"and no entry in the agent map, so Kefil treats it as human work and does not rate it.")
@@ -327,6 +330,45 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     return 0
 
 
+def cmd_check(args, gh_factory) -> int:
+    """Advisory: print a GitHub warning for each problem, never fail (exit 0)."""
+    if args.event:
+        with open(args.event, encoding="utf-8") as f:
+            pr = (json.load(f) or {}).get("pull_request")
+        if not isinstance(pr, dict):
+            raise CollectorError(f"{args.event} holds no pull_request; run check on pull_request events")
+    elif args.repo and args.number:
+        pr = gh_factory(args.repo).pull(args.number)
+    else:
+        raise CollectorError("check needs --event FILE, or --repo and --number")
+    try:
+        if args.no_map:
+            agent_map = amap.AgentMap()
+        elif args.map:
+            text = None
+            if os.path.exists(args.map):
+                with open(args.map, encoding="utf-8") as f:
+                    text = f.read()
+            agent_map = amap.load_map_text(text, args.map if text is not None else None)
+        elif args.repo:
+            text = gh_factory(args.repo).repo_file(amap.MAP_PATH)
+            agent_map = amap.load_map_text(text, amap.MAP_PATH if text is not None else None)
+        else:
+            agent_map = amap.AgentMap()
+    except amap.MapError as e:
+        print(f"::warning title=Kefil agent map::{e}")
+        agent_map = amap.AgentMap()
+    findings = amap.check_lines(pr, agent_map, _keys(args.agent_keys, DEFAULT_AGENT_KEYS),
+                                _keys(args.cause_keys, DEFAULT_CAUSE_KEYS))
+    for level, text in findings:
+        print(f"::{level} title=Kefil lines::{text}")
+    if not findings:
+        print(f"Kefil lines: pull request #{pr.get('number')} will be counted as intended.")
+    lines = [f"- {level}: {text}" for level, text in findings] or ["No problems found."]
+    _write_summary("\n".join(["### Kefil lines", ""] + lines))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="kefil", description="Credit-risk ratings for AI agents, from pull-request history.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -368,6 +410,16 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--lang", default="tr", help=f"languages, comma-separated: {', '.join(LANGS)} (default tr)")
     sc.add_argument("--format", choices=["markdown", "json"], default="markdown")
 
+    ck = sub.add_parser("check", help="warn when a pull request's Agent or Cause line will not count as intended")
+    ck.add_argument("--event", help="GitHub event JSON (GITHUB_EVENT_PATH) of a pull_request event")
+    ck.add_argument("--repo", help="owner/name, with --number, to read the pull request through the API")
+    ck.add_argument("--number", type=int)
+    ck.add_argument("--map", help=f"agent map JSON file; a missing file means no map (default: {amap.MAP_PATH} "
+                                  f"on the default branch when --repo is given)")
+    ck.add_argument("--no-map", action="store_true")
+    ck.add_argument("--agent-keys", default=",".join(DEFAULT_AGENT_KEYS))
+    ck.add_argument("--cause-keys", default=",".join(DEFAULT_CAUSE_KEYS))
+
     pr = sub.add_parser("pr", help="rate one pull request")
     common(pr)
     pr.add_argument("--number", type=int, required=True, help="pull request number")
@@ -388,6 +440,8 @@ def main(argv=None, gh_factory=None, osv_factory=None) -> int:
     try:
         if args.command == "scan":
             return cmd_scan(args, gh_factory)
+        if args.command == "check":
+            return cmd_check(args, gh_factory)
         if args.input is None and args.command in ("channels", "map", "report"):
             GitHub(args.repo, token="")        # validates the repository name early
         if args.command == "pr":

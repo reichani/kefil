@@ -48,18 +48,24 @@ class AgentMap:
     owners: dict[str, str] = field(default_factory=dict)            # agent -> who answers for it
     default_owner: str | None = None        # who answers for any agent without an owners entry
     source: str | None = None               # where the map was read from, for the report
+    aliases: dict[str, str] = field(default_factory=dict)           # "claude" -> "dev-assistant"
 
     @property
     def empty(self) -> bool:
         return not (self.branch_prefixes or self.bots or self.not_agents or self.default_agent or self.owners
-                    or self.default_owner)
+                    or self.default_owner or self.aliases)
+
+    def canonical(self, agent: str | None) -> str | None:
+        """The agent's name as the map counts it: an alias becomes the agent it names."""
+        return self.aliases.get(agent, agent) if agent else agent
 
     def owner(self, agent: str) -> str | None:
         return self.owners.get(agent) or self.default_owner
 
     def agents(self) -> list[str]:
         """Every agent the map names, in a stable order."""
-        names = set(self.branch_prefixes.values()) | set(self.bots.values()) | set(self.owners)
+        names = (set(self.branch_prefixes.values()) | set(self.bots.values()) | set(self.owners)
+                 | set(self.aliases.values()))
         if self.default_agent:
             names.add(self.default_agent)
         return sorted(names)
@@ -97,7 +103,7 @@ def parse_map(data, source: str | None = None) -> AgentMap:
     if not isinstance(data, dict):
         raise MapError("the map must be a JSON object")
     allowed = {"version", "branch_prefixes", "bots", "not_agents", "default_agent", "owners", "default_owner",
-               "$comment"}
+               "aliases", "$comment"}
     unknown = sorted(set(data) - allowed)
     if unknown:
         raise MapError(f"unknown key(s) in the map: {', '.join(unknown)}")
@@ -128,7 +134,20 @@ def parse_map(data, source: str | None = None) -> AgentMap:
         raise MapError("not_agents must be a list of branch prefixes or bot logins")
     default = data.get("default_agent")
     default = _clean_agent(default, "default_agent") if default else None
-    return AgentMap(prefixes, bots, tuple(x.strip() for x in not_agents), default, owners, default_owner, source)
+    aliases = {_clean_agent(k, "aliases"): _clean_agent(v, f"aliases[{k!r}]") for k, v in mapping("aliases").items()}
+    for alias, agent in aliases.items():
+        if alias == agent:
+            raise MapError(f"aliases[{alias!r}] names itself")
+        if agent in aliases:
+            raise MapError(f"aliases[{alias!r}] points to {agent!r}, which is itself an alias; "
+                           f"point it to {aliases[agent]!r}")
+    named = set(prefixes.values()) | set(bots.values()) | set(owners) | ({default} if default else set())
+    clash = sorted(named & set(aliases))
+    if clash:
+        raise MapError(f"{', '.join(clash)}: an alias cannot also be used as an agent name in the map; "
+                       f"use the agent it points to")
+    return AgentMap(prefixes, bots, tuple(x.strip() for x in not_agents), default, owners, default_owner, source,
+                    aliases)
 
 
 def load_map_text(text: str | None, source: str | None = None) -> AgentMap:
@@ -191,16 +210,17 @@ def attribute(pr: dict, agent_map: AgentMap, agent_keys) -> tuple[str | None, st
 
     Order: an Agent line or label in the pull request (the agent's own declaration)
     wins; then the map; a bot account with no map entry is attributed without a
-    channel, as before. how is "declared", "human", or AgentMap.resolve's value."""
+    channel, as before. A name listed under the map's aliases is counted as the
+    agent it points to. how is "declared", "human", or AgentMap.resolve's value."""
     from collector import parse_author
     agent, human = parse_author(pr["body"], pr["labels"], agent_keys)
     if agent:
-        return agent, "declared", True
+        return agent_map.canonical(agent), "declared", True
     if human:
         return None, "human", True
     agent, how = agent_map.resolve(pr["branch"], pr["login"])
     if agent:
-        return agent, how, True
+        return agent_map.canonical(agent), how, True
     if how == "not-agent":
         return None, how, True
     return None, "none", bool(pr["bot"])
@@ -258,3 +278,45 @@ def analyse(prs, agent_map: AgentMap, window=None, agent_keys=("Agent", "Ajan"))
         name = re.sub(r"[^a-z0-9._-]+", "-", s.key.lower().replace("[bot]", "")).strip("-./_") or "agent"
         suggestion.setdefault("bots" if s.kind == "unmapped-bot" else "branch_prefixes", {})[s.key] = name
     return MapAnalysis(dict(sorted(agents.items())), sources, unattributed, total, idle, no_owner, suggestion)
+
+
+# ---------------------------------------------------------------------------
+# Line check: warn when a pull request will not count as intended
+# ---------------------------------------------------------------------------
+
+def check_lines(pr: dict, agent_map: AgentMap, agent_keys=("Agent", "Ajan"),
+                cause_keys=("Cause", "Neden")) -> list[tuple[str, str]]:
+    """Advice for one open pull request (GitHub REST shape), as (level, message).
+
+    level is "warning" or "notice". Nothing here blocks a pull request: the check
+    exists so a missing or misspelt line is fixed before the pull request is
+    counted (docs/AGENT-MAP.md, Checking pull requests). Messages hold only agent
+    names, which clean_name has made safe to print, never the description."""
+    from collector import is_fix, parse_author, parse_causes
+    p = _norm(pr)
+    out: list[tuple[str, str]] = []
+    agent, human = parse_author(p["body"], p["labels"], agent_keys)
+    key = agent_keys[0]
+    known = agent_map.agents()
+    if agent:
+        target = agent_map.canonical(agent)
+        if target != agent:
+            out.append(("notice", f"`{agent}` is an alias in the agent map; this pull request counts as `{target}`. "
+                                  f"Writing `{key}: {target}` keeps the name the same everywhere."))
+        elif known and agent not in known:
+            out.append(("warning", f"`{key}: {agent}` names an agent that is not in the agent map ({MAP_PATH}). "
+                                   f"Use one of {', '.join(f'`{a}`' for a in known)}, or add the name to the map, "
+                                   f"so this work is not counted as a separate agent."))
+    elif not human and not p["bot"]:
+        mapped, how = agent_map.resolve(p["branch"], p["login"])
+        if how != "not-agent":
+            text = (f"No `{key}:` line. Add `{key}: <agent name>` at the end of the description for an agent's "
+                    f"work, or `{key}: none` for a person's change.")
+            if mapped:
+                text += f" Until then the agent map counts it as `{agent_map.canonical(mapped)}` ({how})."
+            out.append(("warning", text))
+    if is_fix(pr.get("title"), p["body"], cause_keys) and not (parse_causes(p["body"], cause_keys) - {p["number"]}):
+        out.append(("warning", f"This pull request is marked as a fix but names no pull request. Write "
+                               f"`{cause_keys[0]}: #NNN` with the merged pull request it repairs; use "
+                               f"`{cause_keys[0]}: unknown` only if the cause cannot be found."))
+    return out

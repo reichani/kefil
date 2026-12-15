@@ -1,24 +1,23 @@
 <!-- Describe the change above this line. -->
 
 Agent: <name>
+Cause: <#number>
 
 <!--
-Kefil reads two lines from this description (docs/AGENT-INSTRUCTIONS.md).
+Kefil reads these two lines (docs/AGENT-INSTRUCTIONS.md). Lines left as
+<name> or <#number> are ignored.
 
-On the line above, replace <name> with the agent's name, or write "none" if a
-person made the change. An unfilled <name> is ignored.
+For the Agent line, replace <name> with the agent's name as written in
+.github/kefil-map.json (in this repository: claude-gelistirme), or write
+"none" if a person made the change.
 
-Fixes only: if this pull request repairs an earlier merged one, add a line
-naming it, outside this comment, as in
+The Cause line is for fixes only. If this pull request repairs an earlier merged one, replace
+<#number> with it, as in "Cause: #123" (or "Neden: #123"). Write it also when a
+person spotted the problem and asked the agent to fix it. "Cause: unknown"
+counts as a fix that is not linked: use it only if the cause really cannot be
+found. If this is not a fix, leave the line as it is or delete it; never leave
+a bare "Cause:" with nothing after it, because Kefil counts that as a fix.
+Optionally add "Detected-by: person" or "Detected-by: check".
 
-```
-Cause: #123
-Detected-by: person
-```
-
-Write it also when a person spotted the problem and asked the agent to fix it.
-"Cause: unknown" counts as a fix that is not linked: use it only if the cause
-really cannot be found. The Detected-by line is optional (person or check).
-Kefil counts any pull request with a Cause line as a fix, and as an escape of
-the pull request it names, so add it only to real fixes, not to follow-ups.
+The agent-lines check warns if a line is missing or names an unknown agent.
 -->
