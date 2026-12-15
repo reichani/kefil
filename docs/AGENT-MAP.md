@@ -68,7 +68,7 @@ The same order is used by `channels`, `pr`, `map` and `report`, so a pull-reques
 | The `Agent:` line uses an alias; the pull request counts as the agent the alias points to | notice |
 | A cause line that names no pull request, such as `Cause: unknown` | warning |
 
-It never fails: the exit code is 0 for every finding, and an invalid map file is reported as a warning too. It reads the pull request from the event payload and the map from the checkout, so it needs no token; `--repo` and `--number` read both through the API instead. The messages contain agent names only, never the description. A pull request workflow can run it on every change, from the checkout, with no token.
+It never fails: the exit code is 0 for every finding, and an invalid map file is reported as a warning too. It reads the pull request from the event payload and the map from the checkout, so it needs no token; `--repo` and `--number` read both through the API instead. The messages contain agent names only, never the description. This repository runs it in [.github/workflows/agent-lines.yml](../.github/workflows/agent-lines.yml).
 
 ## The report
 
