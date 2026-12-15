@@ -19,5 +19,5 @@ found. If this is not a fix, leave the line as it is or delete it; never leave
 a bare "Cause:" with nothing after it, because Kefil counts that as a fix.
 Optionally add "Detected-by: person" or "Detected-by: check".
 
-The agent-lines check warns if a line is missing or names an unknown agent.
+Kefil's line check warns if a line is missing or names an unknown agent.
 -->
