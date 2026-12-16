@@ -88,6 +88,21 @@ class TestHostileAndTemplateInput(unittest.TestCase):
         self.assertEqual(parse_causes(template), set())
         self.assertEqual(parse_agent(template + "\nAgent: real-one\n"), "real-one")
 
+    def test_unfilled_cause_placeholder_is_not_a_fix(self):
+        self.assertFalse(is_fix("t", "Agent: dev\nCause: <#number>\n"))
+        self.assertFalse(is_fix("t", "Neden: `<#numara>`"))
+        self.assertTrue(is_fix("t", "Cause: <#number>\nCause: #12"))
+        self.assertTrue(is_fix("t", "Cause: unknown"))
+        self.assertTrue(is_fix("t", "Cause:"))          # a bare line still counts, as documented
+
+    def test_repository_template_declares_nothing(self):
+        with open(os.path.join(ROOT, ".github", "pull_request_template.md"), encoding="utf-8") as f:
+            template = f.read()
+        self.assertIn("Agent: <name>", template)
+        self.assertIn("Cause: <#number>", template)
+        self.assertEqual(parse_author(template), (None, False))
+        self.assertFalse(is_fix("t", template))
+
 
 class TestCounting(unittest.TestCase):
     def test_closed_caught_escaped_and_window(self):

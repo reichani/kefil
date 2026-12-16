@@ -21,6 +21,8 @@ The lines are the same ones `src/trailers.py` reads, so a team keeps the convent
 1. The first line of the description of the form `Agent: <name>` or `Ajan: <name>`, outside fenced code blocks. Markdown emphasis is ignored, so `**Agent:** name` and ``Agent: `name` `` also count. The keywords are case-insensitive and can be changed with `--agent-keys` (default `Agent,Ajan`). An unfilled placeholder in angle brackets (`Agent: <name>`) is not a name. `Agent: none` (or `human`, `yok`, `insan`) declares that a person made the change: no channel, but attributed.
 2. Otherwise a label `agent:<name>`.
 3. Otherwise the agent map, if the repository has one (`.github/kefil-map.json`, or `--map FILE`): a branch prefix, a bot account, a declared non-agent source, or a default agent. The file and its rules are in [AGENT-MAP.md](AGENT-MAP.md).
+
+Whichever rule names the agent, a name listed under the map's `aliases` is counted as the agent it points to, so two spellings of one agent make one channel.
 4. Otherwise, a pull request opened by a bot account (GitHub user type `Bot`) is attributed but has no channel name; give such a bot an agent line, a label or a map entry to rate it.
 5. Otherwise the pull request is unattributed. It is not rated and is reported as a separate count, so that missing agent lines are visible; too many of them stop every channel from being rated (see Data sufficiency below).
 
@@ -34,7 +36,7 @@ Channel names are cleaned before use: lower case, only letters, digits and `. _ 
 | caught | Of those, the ones closed without merging. A pull request sent back in review and merged later is merged, not caught |
 | escaped | Of the merged ones, those named by a later **merged** pull request as its cause |
 
-A pull request names a cause with a line `Cause: #NNN` or `Neden: #NNN` (several numbers allowed: `Cause: #12, #15`; keywords changeable with `--cause-keys`, default `Cause,Neden`), or with the line `Reverts owner/repo#NNN` that GitHub writes into revert pull requests. A reference qualified with another repository (`other/lib#12`) is not a cause in this one. Lines inside fenced code blocks are ignored.
+A pull request names a cause with a line `Cause: #NNN` or `Neden: #NNN` (several numbers allowed: `Cause: #12, #15`; keywords changeable with `--cause-keys`, default `Cause,Neden`), or with the line `Reverts owner/repo#NNN` that GitHub writes into revert pull requests. A reference qualified with another repository (`other/lib#12`) is not a cause in this one. Lines inside fenced code blocks are ignored, and so is a cause line left as an unfilled placeholder in angle brackets (`Cause: <#number>`), so a pull-request template can carry the line; a bare `Cause:` with nothing after it still counts as a fix.
 
 A cause counts only if:
 

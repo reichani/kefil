@@ -71,6 +71,82 @@ class TestMapFile(unittest.TestCase):
         self.assertTrue(amap.load_map_text(None).empty)
 
 
+class TestAliases(unittest.TestCase):
+    ALIASED = amap.parse_map({"aliases": {"claude": "dev"}, "branch_prefixes": {"claude/": "dev"},
+                              "owners": {"dev": "Founder"}})
+
+    def test_alias_counts_as_the_agent_it_names(self):
+        prs = [pr(1, 20, "x", body="Agent: dev"), pr(2, 21, "y", body="Agent: claude"),
+               pr(3, 22, "claude/z"), pr(4, 23, "w", body="Agent: other")]
+        col = count_channels(prs, WINDOW, agent_map=self.ALIASED)
+        self.assertEqual(sorted(col.channels), ["dev", "other"])
+        self.assertEqual(col.channels["dev"].closed, 3)
+        a = amap.analyse(prs, self.ALIASED, window=WINDOW)
+        self.assertEqual(a.agents["dev"]["closed"], 3)
+        self.assertNotIn("claude", a.agents)
+        # Without the map the two spellings stay two channels, as before.
+        self.assertEqual(sorted(count_channels(prs, WINDOW).channels), ["claude", "dev", "other"])
+
+    def test_alias_helpers(self):
+        self.assertEqual(self.ALIASED.canonical("claude"), "dev")
+        self.assertEqual(self.ALIASED.canonical("dev"), "dev")
+        self.assertIsNone(self.ALIASED.canonical(None))
+        self.assertEqual(self.ALIASED.agents(), ["dev"])
+        self.assertFalse(amap.parse_map({"aliases": {"a": "b"}}).empty)
+
+    def test_invalid_aliases_are_refused(self):
+        for bad in ({"aliases": {"a": "a"}}, {"aliases": {"a": "b", "b": "c"}}, {"aliases": ["a"]},
+                    {"aliases": {"a": "Bad Name!"}}, {"aliases": {"a": "b"}, "owners": {"a": "x"}},
+                    {"aliases": {"a": "b"}, "branch_prefixes": {"x/": "a"}}):
+            with self.assertRaises(amap.MapError):
+                amap.parse_map(bad)
+
+    def test_repository_map_is_valid(self):
+        path = os.path.join(os.path.dirname(__file__), "..", amap.MAP_PATH)
+        with open(path, encoding="utf-8") as f:
+            m = amap.load_map_text(f.read(), amap.MAP_PATH)
+        self.assertEqual(m.canonical("claude"), "claude-gelistirme")
+        self.assertEqual(m.agents(), ["claude-gelistirme"])
+
+
+class TestLineCheck(unittest.TestCase):
+    M = amap.parse_map({"aliases": {"claude": "dev"}, "branch_prefixes": {"claude/": "dev"},
+                        "owners": {"writer": "Editor"}})
+
+    def levels(self, p, m=None):
+        return [level for level, _ in amap.check_lines(p, m or self.M)]
+
+    def test_known_agent_and_person_pass(self):
+        self.assertEqual(self.levels(pr(1, 1, "x", body="Agent: dev")), [])
+        self.assertEqual(self.levels(pr(2, 1, "x", body="Agent: none")), [])
+        self.assertEqual(self.levels(pr(3, 1, "dependabot/x", bot="dependabot[bot]")), [])
+
+    def test_missing_line_warns_and_says_how_the_map_counts_it(self):
+        found = amap.check_lines(pr(1, 1, "claude/x"), self.M)
+        self.assertEqual([lv for lv, _ in found], ["warning"])
+        self.assertIn("No `Agent:` line", found[0][1])
+        self.assertIn("counts it as `dev` (prefix)", found[0][1])
+        self.assertEqual(self.levels(pr(2, 1, "feature/x")), ["warning"])
+        self.assertEqual(self.levels(pr(3, 1, "x", body="Agent: <name>")), ["warning"])
+
+    def test_unknown_name_warns_and_alias_is_a_notice(self):
+        found = amap.check_lines(pr(1, 1, "x", body="Agent: claude-dev"), self.M)
+        self.assertEqual(found[0][0], "warning")
+        self.assertIn("`dev`, `writer`", found[0][1])
+        self.assertEqual(self.levels(pr(2, 1, "x", body="Agent: claude")), ["notice"])
+        # Without a map no name is unknown; only a missing line is reported.
+        self.assertEqual(self.levels(pr(3, 1, "x", body="Agent: anything"), amap.AgentMap()), [])
+
+    def test_fix_without_a_number_warns(self):
+        self.assertEqual(self.levels(pr(1, 1, "x", body="Agent: dev\nCause: unknown")), ["warning"])
+        self.assertEqual(self.levels(pr(2, 1, "x", body="Agent: dev\nNeden: #12")), [])
+        self.assertEqual(self.levels(pr(3, 1, "x", body="Agent: dev\nCause: <#number>")), [])
+
+    def test_description_is_never_printed(self):
+        p = pr(1, 1, "x", body="SECRET\nAgent: Who Ever <b>")
+        self.assertNotIn("SECRET", "".join(t for _, t in amap.check_lines(p, self.M)))
+
+
 class TestAnalyseAndCount(unittest.TestCase):
     def setUp(self):
         self.prs = (
@@ -181,6 +257,29 @@ class TestCommandLine(unittest.TestCase):
             self.assertIn("Kefil ajan raporu", out)
             self.assertIn("Kefil agent report", out)
             code, _ = self.run_cli(["report", "--repo", "o/r", "--input", src, "--map", mp, "--lang", "xx"])
+            self.assertEqual(code, 2)
+
+    def test_check_reads_the_event_and_never_fails(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev, mp = os.path.join(d, "event.json"), os.path.join(d, "map.json")
+            with open(mp, "w") as f:
+                json.dump({"aliases": {"claude": "dev"}, "owners": {"dev": "Founder"}}, f)
+            with open(ev, "w") as f:
+                json.dump({"pull_request": pr(5, 1, "feature/x", body="Agent: helper")}, f)
+            code, out = self.run_cli(["check", "--event", ev, "--map", mp])
+            self.assertEqual(code, 0)
+            self.assertIn("::warning title=Kefil lines::`Agent: helper` names an agent", out)
+            with open(ev, "w") as f:
+                json.dump({"pull_request": pr(6, 1, "feature/x", body="Agent: dev")}, f)
+            code, out = self.run_cli(["check", "--event", ev, "--map", os.path.join(d, "missing.json")])
+            self.assertEqual((code, "::" in out), (0, False))       # a missing map file is no map
+            with open(mp, "w") as f:
+                f.write('{"aliases": {"a": "a"}}')
+            code, out = self.run_cli(["check", "--event", ev, "--map", mp])
+            self.assertEqual(code, 0)
+            self.assertIn("::warning title=Kefil agent map::", out)
+            code, _ = self.run_cli(["check"])
             self.assertEqual(code, 2)
 
 

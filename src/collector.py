@@ -53,13 +53,19 @@ def _without_code_blocks(body: str) -> str:
     return FENCE_RE.sub("", body)
 
 
+def is_placeholder(value: str) -> bool:
+    """An unfilled template value such as `<name>` or `<#number>`: not a declaration."""
+    value = value.strip().strip("`*_ \t").strip()
+    return len(value) > 1 and value.startswith("<") and value.endswith(">")
+
+
 def clean_name(raw: str) -> str | None:
     """Channel name as Kefil uses and prints it: lower case, letters, digits and
     `. _ / -` only, at most 64 characters. Anything else becomes `-`, so a name
     can never close a code span, mention a person or team, or break an output
     line. An unfilled template placeholder such as `<name>` is no name."""
     name = raw.strip().strip("`*_ \t").strip()
-    if not name or (name.startswith("<") and name.endswith(">")):
+    if not name or is_placeholder(name):
         return None
     name = re.sub(r"[^a-z0-9._/-]+", "-", name.lower()).strip("-./_")
     name = name[:NAME_MAX].rstrip("-./_")
@@ -97,12 +103,16 @@ def parse_agent(body: str | None, labels=(), agent_keys=DEFAULT_AGENT_KEYS) -> s
 
 def is_fix(title: str | None, body: str | None, cause_keys=DEFAULT_CAUSE_KEYS) -> bool:
     """A fix or revert, linked or not: any cause line (also `Cause: unknown`),
-    GitHub's revert lines, or a title starting 'Revert "' (src/trailers.py)."""
+    GitHub's revert lines, or a title starting 'Revert "' (src/trailers.py). A
+    cause line left as an unfilled template placeholder, such as
+    `Cause: <#number>`, is not a fix."""
     if (title or "").startswith('Revert "'):
         return True
     body = _without_code_blocks(body or "")
-    if re.search(rf"^[ \t>*_-]*(?:{_key_pattern(cause_keys)})[*_]*[ \t]*:", body, flags=re.I | re.M):
-        return True
+    for m in re.finditer(rf"^[ \t>*_-]*(?:{_key_pattern(cause_keys)})[*_]*[ \t]*:[*_]*[ \t]*([^\n\r]*)$", body,
+                         flags=re.I | re.M):
+        if not is_placeholder(m.group(1)):
+            return True
     return bool(REVERT_RE.search(body) or REVERT_COMMIT_RE.search(body))
 
 
@@ -198,7 +208,8 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
     pull requests are looked for in all of `prs`, including those closed after
     the window, because escapes surface after the work they belong to.
     `agent_map` (agent_map.AgentMap) ties pull requests without an agent line or
-    label to an agent by bot account or branch prefix (docs/AGENT-MAP.md).
+    label to an agent by bot account or branch prefix, and counts a name listed
+    under its aliases as the agent it points to (docs/AGENT-MAP.md).
     """
     # A pull request can appear twice when the listing shifts between pages;
     # each number is counted once.
@@ -241,6 +252,8 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
         if agent is None and not human and agent_map is not None:
             agent, how = agent_map.resolve(p["branch"], p["login"])
             human = how == "not-agent"
+        if agent is not None and agent_map is not None:
+            agent = agent_map.canonical(agent)
         if agent is None:
             # A bot account, `Agent: none` or a mapped non-agent source is attributed
             # but has no channel name.
