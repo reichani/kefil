@@ -234,7 +234,9 @@ def render(scans: list[RepoScan], days: int, lang="tr", today=None) -> str:
            t["cols"], "|---|---|---|---|---|"]
     for s in scans:
         a = s.analysis
-        agents = len(a.agents) if a else 0
+        # Count the agents the detail section lists: those with work closed inside the window.
+        # An agent seen only in the held-back days has closed == 0 and is not listed below.
+        agents = sum(1 for v in a.agents.values() if v["closed"]) if a else 0
         defs = sum(len(v) for v in s.definitions.values()) + len(s.instructions)
         out.append(f"| `{s.repo}` | {agents or t['none']} | {defs or t['none']} | {len(s.workflows) or t['none']} | "
                    f"{t['map.yes'] if s.has_map else t['map.no']} |")
