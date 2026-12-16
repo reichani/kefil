@@ -24,7 +24,7 @@ Cause: #123
 
 ## Checks
 
-Kefil's line check (`python3 src/kefil_cli.py check`) warns, without failing, when one of these lines is missing or names an agent the map does not know. Fix the description when it warns.
+The `agent-lines` workflow runs Kefil's line check (`python3 src/kefil_cli.py check`) on every pull request. It warns, without failing, when one of these lines is missing or names an agent the map does not know. Fix the description when it warns.
 
 Run the tests before opening a pull request (standard library only):
 
