@@ -25,6 +25,8 @@ Know how often each agent's work fails, and how closely to review its next chang
 
 A rating needs at least 30 closed pull requests per agent, so the scan and the map are where a new team gets value on day one. No repository yet? Open the [calculator](https://reichani.github.io/kefil/).
 
+From the first closed PR, `channels`, the weekly report and PR comments also show a provisional performance signal (observed outcomes and the existing Jeffreys estimate/95% upper bound), including PRs still in the hold-back. They show progress toward rating eligibility, missing data and a conditional UTC date when the available closure history supports one. No estimate is shown for zero observations. The early signal never reduces required human review or changes the rating thresholds; 30 is a starting policy threshold, not a statistical law. [Method and limitations](docs/RISK-ENGINE.md#advisory-progress-not-a-rating).
+
 **What it looks like.** This is the comment Kefil wrote on one of its own pull requests ([#27](https://github.com/reichani/kefil/pull/27)). The agent had no rated history yet, so Kefil asks a person to read the change:
 
 > **Kefil: This agent cannot be rated yet**

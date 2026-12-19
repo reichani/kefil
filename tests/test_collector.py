@@ -405,6 +405,8 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn(kefil_cli.MARKER, out)
         self.assertIn("closed 44, caught 4, escaped 0", out)
+        self.assertIn("Early signal (provisional): 44 closed PRs", out)
+        self.assertIn("Erken sinyal (geçici): 44 kapalı PR", out)
         self.assertIn("### Kefil:", out)
         self.assertIn("comment created", err)
         # Running again edits the same comment instead of adding a second one.

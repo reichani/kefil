@@ -40,7 +40,8 @@ from plain_language import MESSAGES, render_comment  # noqa: E402
 import agent_map as amap  # noqa: E402
 import report as report_mod  # noqa: E402
 import scan as scan_mod  # noqa: E402
-from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
+from progress import readiness, describe, describe_quality, quality_checks  # noqa: E402
+from risk_engine import data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
 MARKER = "<!-- kefil:pr-comment -->"
 FAIL_ON = {
@@ -72,19 +73,21 @@ def _load_input(path: str) -> list[dict]:
     return data
 
 
-def _channel_rows(collection) -> list[dict]:
+def _channel_rows(collection, hold_back=DEFAULT_HOLD_BACK, mapped=()) -> list[dict]:
     rows = []
-    for name, c in collection.channels.items():
+    for name in sorted(set(collection.channels) | set(collection.observations) | set(mapped)):
+        c = collection.channels.get(name, ChannelCounts())
         r = rate_channel(c.history(), collection.quality)
         rows.append({
             "channel": name, "closed": c.closed, "merged": c.closed - c.caught,
             "caught": c.caught, "escaped": c.escaped,
-            "pd_defect_mean": round(r.pd_defect.mean, 4),
+            "pd_defect_mean": round(r.pd_defect.mean, 4) if c.closed else None,
             "pd_escape_up95": None if r.pd_escape is None else round(r.pd_escape.upper95, 4),
-            "pd_fail_mean": round(r.pd_fail.mean, 4),
-            "pd_fail_up95": round(r.pd_fail.upper95, 4),
+            "pd_fail_mean": round(r.pd_fail.mean, 4) if c.closed else None,
+            "pd_fail_up95": round(r.pd_fail.upper95, 4) if c.closed else None,
             "rated": r.rated,
             "gaps": ",".join(r.gaps),
+            **readiness(collection, name, hold_back),
         })
     return rows
 
@@ -195,11 +198,12 @@ def cmd_channels(args, gh_factory) -> int:
     agent_map = _load_map(args, gh_factory) if (args.map or args.input is None) and not args.no_map else None
     col = count_channels(prs, window, _keys(args.agent_keys, DEFAULT_AGENT_KEYS),
                          _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), repo=args.repo, agent_map=agent_map)
-    rows = _channel_rows(col)
+    rows = _channel_rows(col, args.hold_back, agent_map.agents() if agent_map else ())
     if args.format == "json":
         print(json.dumps({"window": {"start": col.window.start.isoformat(), "end": col.window.end.isoformat()},
                           "channels": rows, "unattributed_closed": col.unattributed_closed,
                           "data_quality": vars(col.quality),
+                          "data_quality_checks": quality_checks(col.quality),
                           "unmerged_fixes_ignored": col.unmerged_fixes_ignored}, indent=2))
         return 0
     if args.format == "csv":
@@ -218,10 +222,14 @@ def cmd_channels(args, gh_factory) -> int:
         for r in rows:
             print(f"| `{r['channel']}` | {r['closed']} | {r['caught']} | {r['escaped']} | {_pct(r['pd_defect_mean'])} "
                   f"| {_pct(r['pd_escape_up95'])} | {_pct(r['pd_fail_mean'])} | {_pct(r['pd_fail_up95'])} "
-                  f"| {'yes' if r['rated'] else f'no (NR, < {MIN_RATED})'} |")
+                  f"| {'yes' if r['rated'] else 'no (NR)'} |")
+        print("\nEarly evidence (includes held-back PRs; late fixes may not yet be visible):")
+        for r in rows:
+            print(f"- `{r['channel']}`: {describe(r, 'en')}")
     q = col.quality
     print(f"\nClosed without an agent line, label or bot account (unattributed): {col.unattributed_closed} of {q.units_total}")
     print(f"Fixes and reverts merged in the window linked to a cause: {q.fixes_linked} of {q.fixes_total}")
+    print(describe_quality(q, 'en'))
     for g in data_gaps(q):
         print(f"Information insufficient, no channel is rated: {gap_reason(g, q)}")
     if col.unmerged_fixes_ignored:
@@ -311,7 +319,11 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     header = (f"{MARKER}\n<sub>Agent channel `{agent}` · {_window_text(window)} · "
               f"closed {history.closed}, caught {history.caught}, escaped {history.escaped}"
               f"{_deps_text(deps)}</sub>\n\n")
-    comment = header + render_comment(history, change, langs, col.quality)
+    progress = readiness(col, agent, args.hold_back)
+    comment = header + "\n---\n\n".join(
+        render_comment(history, change, (lang,), col.quality) + "\n" + describe(progress, lang) + "\n\n"
+        + describe_quality(col.quality, lang) + "\n"
+        for lang in langs)
     print(comment)
     _write_summary(comment)
     _write_outputs(decision=result.decision, rating=result.rating, agent=agent)

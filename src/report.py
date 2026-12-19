@@ -20,6 +20,8 @@ import math
 from datetime import datetime, timezone
 
 from agent_map import AgentMap, MapAnalysis, MAP_PATH, SUGGEST_MIN
+from collector import ChannelCounts
+from progress import readiness, describe, describe_quality
 from risk_engine import MIN_ATTRIBUTION_PCT, MIN_CAUSE_LINKED_PCT, MIN_RATED, MIN_WINDOW_DAYS, data_gaps, rate_channel
 
 MARKER = "<!-- kefil:weekly-report -->"
@@ -151,7 +153,8 @@ def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hol
     days = (w.end - w.start).days
     q = collection.quality
     gaps = data_gaps(q)
-    ratings = {n: rate_channel(c.history(), q) for n, c in collection.channels.items()}
+    names = sorted(set(collection.channels) | set(collection.observations) | set(agent_map.agents()))
+    ratings = {n: rate_channel(collection.channels.get(n, ChannelCounts()).history(), q) for n in names}
 
     todos: list[str] = []
     for g in gaps:
@@ -205,7 +208,8 @@ def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hol
 
     # 2. Trust
     out += ["", f"### {t['trust.h']}", "", t["trust.cols"], "|---|---|---|"]
-    for name, c in collection.channels.items():
+    for name in names:
+        c = collection.channels.get(name, ChannelCounts())
         r = ratings[name]
         what = t["what"].format(closed=c.closed, caught=c.caught, merged=c.closed - c.caught, escaped=c.escaped)
         if r.rated:
@@ -218,6 +222,11 @@ def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hol
         else:
             status = t["status.gaps"]
         out.append(f"| `{name}` | {status} | {what} |")
+    out += ["", ("**İlk PR’dan itibaren geçici sinyal** (bekleme süresindeki PR’lar dahil; geç düzeltmeler henüz görünmeyebilir):"
+                 if lang == "tr" else "**Provisional signal from the first PR** (including held-back PRs; late fixes may not yet be visible):")]
+    for name in names:
+        out.append(f"- `{name}`: {describe(readiness(collection, name, hold_back), lang)}")
+    out += ["", describe_quality(q, lang)]
 
     # 3. Decisions
     out += ["", f"### {t['todo.h']}", ""]
