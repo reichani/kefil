@@ -10,7 +10,20 @@ Credit-risk ratings (AAA to D) for the AI agents small teams depend on.
 
 Know how often each agent's work fails, and how closely to review its next change. Kefil estimates each agent's PD (probability of default) and each pull request's EL (expected loss) from the agent's own pull-request history, using the low-default-portfolio method from credit risk. It needs no paid service and no server of its own; besides GitHub it uses only the free OSV.dev vulnerability database, which can be turned off.
 
-**Quickstart.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml` in your repository, and give your agents the instructions in [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) so they add `Agent: <name>` to each pull request and `Cause: #<number>` to each fix. Kefil then comments on every agent pull request. It never merges anything and, with `fail-on: never`, never fails a check. To look first without installing anything, run the read-only command in [step 2 below](#run-it-on-your-repository) or open the [calculator](https://reichani.github.io/kefil/).
+**Quickstart: scan, map, measure.**
+
+1. **Scan (five minutes, read-only, nothing to install).** Find out where agents already work in your repositories, before you change anything:
+
+   ```sh
+   git clone https://github.com/reichani/kefil.git
+   python3 kefil/src/kefil_cli.py scan --owner YOUR-ORG-OR-USER --lang en
+   ```
+
+   Kefil lists the agents that opened pull requests in the last 90 days, the agent instruction files and AI workflows it found, the work it could not tie to any agent, and a proposed agent map for each repository. It reads file names and workflow files only, never code or pull-request text. A token (`GITHUB_TOKEN`) is needed only for private repositories; see [step 2 below](#run-it-on-your-repository).
+2. **Map.** Add the proposed map as `.github/kefil-map.json` in a pull request. Merging it is your confirmation of which work belongs to which agent and who answers for it ([docs/AGENT-MAP.md](docs/AGENT-MAP.md)).
+3. **Measure.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml`, and give your agents the instructions in [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) so each fix names what it fixes (`Cause: #<number>`). Kefil then comments on every agent pull request and, with [the weekly workflow](examples/workflows/kefil-report.yml), writes one plain-language report. It never merges anything and, with `fail-on: never`, never fails a check.
+
+A rating needs at least 30 closed pull requests per agent, so the scan and the map are where a new team gets value on day one. No repository yet? Open the [calculator](https://reichani.github.io/kefil/).
 
 **What it looks like.** This is the comment Kefil wrote on one of its own pull requests ([#27](https://github.com/reichani/kefil/pull/27)). The agent had no rated history yet, so Kefil asks a person to read the change:
 
