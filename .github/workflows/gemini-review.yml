@@ -34,7 +34,7 @@ jobs:
           git diff "$BASE...$HEAD" | head -c 60000 > /tmp/pr_diff.txt
 
       - name: Run Gemini Read-Only Review
-	continue-on-error: true
+        continue-on-error: true
         id: gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -92,18 +92,19 @@ jobs:
               headers={"Content-Type": "application/json"},
               method="POST",
           )
-        def call_gemini_with_retry(req, timeout=90, retries=3):
-    for attempt in range(retries):
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
-                time.sleep(2 ** attempt)
-                continue
-            raise
 
-data = call_gemini_with_retry(req)
+          def call_gemini_with_retry(req, timeout=90, retries=3):
+              for attempt in range(retries):
+                  try:
+                      with urllib.request.urlopen(req, timeout=timeout) as resp:
+                          return json.loads(resp.read().decode("utf-8"))
+                  except urllib.error.HTTPError as e:
+                      if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                          time.sleep(2 ** attempt)
+                          continue
+                      raise
+
+          data = call_gemini_with_retry(req)
 
           text = data["candidates"][0]["content"]["parts"][0]["text"]
           header = "<!-- gemini-second-eyes -->\n### Gemini Second-Eyes Review (Read-Only)\n\n"
