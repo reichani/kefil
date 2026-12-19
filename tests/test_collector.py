@@ -255,6 +255,7 @@ class FakeGitHubAPI:
         self.write_status = write_status
         self.read_status = read_status
         self.requests = []
+        self.comment_writes = []
 
     def __call__(self, req, timeout=None):
         url = urllib.parse.urlparse(req.full_url)
@@ -284,10 +285,13 @@ class FakeGitHubAPI:
         elif path.endswith("/comments") and method == "POST":
             n = int(path.split("/")[2])
             body = json.loads(req.data)["body"]
-            self.comments.setdefault(n, []).append({"id": 1000 + n, "body": body})
-            data = {"id": 1000 + n}
+            cid = 1 + max([1000] + [c["id"] for cs in self.comments.values() for c in cs])
+            self.comments.setdefault(n, []).append({"id": cid, "body": body})
+            self.comment_writes.append(body)
+            data = {"id": cid}
         elif path.startswith("/issues/comments/") and method == "PATCH":
             cid = int(path.rsplit("/", 1)[1])
+            self.comment_writes.append(json.loads(req.data)["body"])
             for cs in self.comments.values():
                 for c in cs:
                     if c["id"] == cid:
@@ -405,6 +409,8 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn(kefil_cli.MARKER, out)
         self.assertIn("closed 44, caught 4, escaped 0", out)
+        self.assertIn("Early signal (provisional): 44 closed PRs", out)
+        self.assertIn("Erken sinyal (geçici): 44 kapalı PR", out)
         self.assertIn("### Kefil:", out)
         self.assertIn("comment created", err)
         # Running again edits the same comment instead of adding a second one.
@@ -418,6 +424,52 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("does not rate it", out)
         self.assertEqual(api.comments, {})
+
+    def test_live_progress_is_separate_and_actual(self):
+        p = pr(500, 0, merged=False, body="Agent: docs-helper")
+        p["closed_at"] = p["merged_at"] = None
+        p["head"] = {"sha": "0123456789abcdef"}
+        api = FakeGitHubAPI(history_pulls() + [p], {500: [{"filename": "docs/guide.md", "additions": 1, "deletions": 0}]})
+        with _env({"GITHUB_RUN_ID": "123456", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_JOB": "rate",
+                   "GITHUB_SERVER_URL": "https://github.com"}), _frozen_now():
+            code, out, err = self.run_cli(["pr", "--repo", "o/r", "--number", "500", "--post", "--live-progress", "--no-osv", "--lang", "tr,en"], api)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(api.comments[500]), 2)
+        live = [c["body"] for c in api.comments[500] if "kefil:process-status:" in c["body"]][0]
+        result = [c["body"] for c in api.comments[500] if kefil_cli.MARKER in c["body"]][0]
+        self.assertIn("Yeni bağımlılıkları kontrol et:** – Atlandı", live)
+        self.assertIn("Show or publish the result:** ✓ Completed", live)
+        self.assertIn("https://github.com/o/r/actions/runs/123456", live)
+        self.assertIn("PR head: `0123456789ab`", live)
+        self.assertIn("Kefil — process status", result)
+        self.assertNotIn(kefil_cli.MARKER, live)
+        self.assertIn("Read previous PRs and check data:** ⏳ In progress", api.comment_writes[0])
+        self.assertIn("Inspect the changed files:** ○ Not started", api.comment_writes[0])
+        self.assertIn("Inspect the changed files:** ⏳ In progress", api.comment_writes[1])
+
+    def test_live_progress_refusal_is_advisory(self):
+        api = FakeGitHubAPI([pr(9, 0, merged=False, body="Agent: x")], write_status=403)
+        code, out, err = self.run_cli(["pr", "--repo", "o/r", "--number", "9", "--post", "--live-progress", "--no-osv"], api)
+        self.assertEqual(code, 0, err)
+        self.assertIn("progress comment unavailable", err)
+        self.assertIn("Human review required; no rating", out)
+        self.assertEqual(sum(method == "POST" for method, _, _ in api.requests), 2)  # one failed progress, one final
+
+    def test_live_progress_error_after_identification(self):
+        class HistoryUnavailable(FakeGitHubAPI):
+            def __call__(self, req, timeout=None):
+                if urllib.parse.urlparse(req.full_url).path.endswith("/repos/o/r/pulls"):
+                    raise urllib.error.HTTPError(req.full_url, 503, "unavailable", {}, None)
+                return super().__call__(req, timeout)
+        api = HistoryUnavailable([pr(9, 0, merged=False, body="Agent: x")])
+        code, _, err = self.run_cli(["pr", "--repo", "o/r", "--number", "9", "--post", "--live-progress", "--soft-errors"], api)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(api.comments[9]), 1)
+        live = api.comments[9][0]["body"]
+        self.assertIn("No new decision; review manually", live)
+        self.assertIn("Read previous PRs and check data:** ✗ Could not complete", live)
+        self.assertIn("Inspect the changed files:** – Not run", live)
+        self.assertNotIn(kefil_cli.MARKER, live)
 
     def test_comment_write_refused_does_not_fail(self):
         pulls = [pr(9, 0, merged=False, body="Agent: x")]

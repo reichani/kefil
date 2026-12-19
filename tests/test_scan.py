@@ -88,6 +88,16 @@ class TestScan(unittest.TestCase):
         en = scan.render([s], 90, "en", today=NOW)
         self.assertIn("Workflows that call an AI model or agent", en)
 
+    def test_summary_counts_the_agents_the_detail_lists(self):
+        # One agent closed work inside the window; another only in the held-back days.
+        prs = [pr(i, 10 + i, "a", "Agent: writer") for i in range(3)] + [pr(60, 2, "b", "Agent: late")]
+        s = scan.scan_repo(FakeGH("o/r", prs), WINDOW)
+        self.assertEqual(s.analysis.agents["late"]["closed"], 0)
+        en = scan.render([s], 90, "en", today=NOW)
+        self.assertIn("| `o/r` | 1 |", en)
+        self.assertIn("`writer` (3)", en)
+        self.assertNotIn("`late`", en.split("Agents opening pull requests (last")[1].split(".")[0])
+
     def test_errors_are_reported_not_raised(self):
         s = scan.scan_repo(FakeGH("o/r", fail=True), WINDOW)
         self.assertIn("403", s.error)
