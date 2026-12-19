@@ -45,6 +45,8 @@ Files: `agent_summary_2026Q1.csv` (the table above) and `channels_2026Q1_anonymi
 
 ## Next steps
 
+- [Rating eligibility research and sample-size sensitivity](ELIGIBILITY_RESEARCH.md): reproducible exploratory random partitions of the published channel counts, with a proposed event-level, point-in-time validation protocol. This is not a policy change or a chronological backtest.
+
 - Measure escapes with full repository history (including human reverts and fixes) for a small set of consenting projects.
 - A second, independent rater for the labelled pairs in `precision_check_2026Q1.csv`, and an escape signal better than title matching.
 - Measure what the proxies miss and what `caught` overcounts, under protocols written before sampling: [UNFLAGGED_PROTOCOL.md](UNFLAGGED_PROTOCOL.md) (false omission rate) and [CLOSE_REASON_PROTOCOL.md](CLOSE_REASON_PROTOCOL.md) (share of closures caused by a defect). Definitions in [docs/CAPTURE-QUALITY.md](../../docs/CAPTURE-QUALITY.md).
