@@ -21,6 +21,14 @@ All rates use the Jeffreys prior Beta(0.5, 0.5). For `k` events in `n` trials th
 
 A channel with fewer than 30 closed pull requests is not rated (NR).
 
+**Why 30?** This is a conservative starting governance threshold, not a mathematically necessary sample size or an empirically validated cutoff. The posterior exists from the first observation; uncertainty contracts continuously, depends on the observed events, and does not suddenly disappear at 30. With zero observed failures, the current engine's 95% upper bound is about 77.1% after one PR, 30.6% after five, 17.1% after ten and 6.2% after thirty. Pilot evidence should be used to review this policy separately from the statistical model.
+
+### Advisory progress (not a rating)
+
+The CLI, weekly report and PR comment also show a provisional PD fail signal over attributable closed PRs, including the hold-back period, using the same Jeffreys calculation. A zero-observation channel shows no estimate. Recent merges have had less time to reveal escapes: this signal is not a performance guarantee, a rating, or an input to `evaluate_pr`. The PR being reviewed is excluded from its own history. The mature counts, data-sufficiency gates, R4 and vulnerability blocks, and review decisions are unchanged.
+
+The progress indicator shows the number of additional mature PRs needed now, held-back PRs, data coverage and a conditional eligibility date (UTC). It first checks when already closed PRs age into the rolling measured window, accounting for expirations. Otherwise, with at least three closures in the last 28 days and a lookback of at least 28 days, it projects a constant closure pace for at most 90 days (daily resolution). No date is shown when measured data sufficiency fails or is unavailable, or when the pace cannot reach the threshold within that horizon. Actual data quality and actual PR outcomes must be checked again at rating time; the date is not a promise of a rating.
+
 ### Data sufficiency
 
 Enough counts are not the same as complete counts. Missing information does not stop the calculation; it makes the agent look safer than it is, because unattributed work and unlinked fixes drop out of the counts. So, when it is measured, Kefil checks three things before it rates a channel. A channel that falls short is not rated (NR), with the reason and how to fill the gap.

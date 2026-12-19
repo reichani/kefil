@@ -182,6 +182,8 @@ class Collection:
     unattributed_closed: int          # closed in the window with no agent line or label
     unmerged_fixes_ignored: int       # read pull requests closed without merging that name a cause
     quality: DataQuality | None = None  # data sufficiency inputs (RISK-ENGINE.md, Data sufficiency)
+    # Observed closures, including the hold-back, for advisory progress only.
+    observations: dict[str, list[tuple[datetime, bool, bool]]] = field(default_factory=dict)
 
 
 def _norm(pr: dict) -> dict:
@@ -243,11 +245,14 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
                 fixes_linked += 1
 
     channels: dict[str, ChannelCounts] = {}
+    observations: dict[str, list[tuple[datetime, bool, bool]]] = {}
     unattributed = units_total = 0
     for p in sorted(items, key=lambda x: x["number"]):
-        if not window.contains(p["closed_at"]):
+        closed_at = p["closed_at"]
+        if closed_at is None or closed_at < window.start:
             continue
-        units_total += 1
+        mature = window.contains(closed_at)
+        units_total += int(mature)
         agent, human = parse_author(p["body"], p["labels"], agent_keys)
         if agent is None and not human and agent_map is not None:
             agent, how = agent_map.resolve(p["branch"], p["login"])
@@ -257,8 +262,13 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
         if agent is None:
             # A bot account, `Agent: none` or a mapped non-agent source is attributed
             # but has no channel name.
-            if not (human or p["bot"]):
+            if mature and not (human or p["bot"]):
                 unattributed += 1
+            continue
+        caught = p["merged_at"] is None
+        escaped = not caught and p["number"] in escaped_numbers
+        observations.setdefault(agent, []).append((closed_at, caught, escaped))
+        if not mature:
             continue
         c = channels.setdefault(agent, ChannelCounts())
         c.closed += 1
@@ -271,7 +281,7 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
         window_days=(window.end - window.start).days,
         units_total=units_total, units_attributed=units_total - unattributed,
         fixes_total=fixes_total, fixes_linked=fixes_linked)
-    return Collection(window, dict(sorted(channels.items())), unattributed, unmerged_fixes, quality)
+    return Collection(window, dict(sorted(channels.items())), unattributed, unmerged_fixes, quality, observations)
 
 
 # ---------------------------------------------------------------------------
