@@ -1,5 +1,5 @@
+import unittest
 from datetime import datetime, timedelta, timezone
-import pytest
 
 MIN_RATED = 30
 
@@ -54,57 +54,54 @@ def _mock_pit_snapshot(prs: list[dict], observation_date: datetime, window_days:
     }
 
 
-@pytest.mark.parametrize("window_days", [7, 14, 30])
-def test_future_prs_do_not_affect_snapshot(window_days: int):
-    cutoff = _utc(2026, 12, 1)
+class TestPointInTimeValidation(unittest.TestCase):
+    def test_future_prs_do_not_affect_snapshot(self):
+        cutoff = _utc(2026, 12, 1)
+        base_prs = [
+            _make_pr(1, _utc(2026, 10, 1), merged_at=_utc(2026, 10, 2)),
+            _make_pr(2, _utc(2026, 10, 15), merged_at=_utc(2026, 10, 16)),
+        ]
+        with_future_prs = base_prs + [
+            _make_pr(3, _utc(2026, 12, 2), merged_at=_utc(2026, 12, 3), escaped_at=_utc(2026, 12, 4)),
+        ]
 
-    base_prs = [
-        _make_pr(1, _utc(2026, 10, 1), merged_at=_utc(2026, 10, 2)),
-        _make_pr(2, _utc(2026, 10, 15), merged_at=_utc(2026, 10, 16)),
-    ]
-    with_future_prs = base_prs + [
-        _make_pr(3, _utc(2026, 12, 2), merged_at=_utc(2026, 12, 3), escaped_at=_utc(2026, 12, 4)),
-    ]
+        for window_days in (7, 14, 30):
+            with self.subTest(window_days=window_days):
+                snap_base = _mock_pit_snapshot(base_prs, cutoff, window_days)
+                snap_future = _mock_pit_snapshot(with_future_prs, cutoff, window_days)
+                self.assertEqual(snap_base, snap_future)
 
-    snap_base = _mock_pit_snapshot(base_prs, cutoff, window_days)
-    snap_future = _mock_pit_snapshot(with_future_prs, cutoff, window_days)
+    def test_post_merge_escape_after_cutoff_is_ignored(self):
+        for window_days in (7, 14, 30):
+            with self.subTest(window_days=window_days):
+                merged = _utc(2026, 11, 1)
+                cutoff = merged + timedelta(days=window_days)
+                escape_after_cutoff = cutoff + timedelta(days=1)
 
-    assert snap_base == snap_future
+                prs = [
+                    _make_pr(10, merged - timedelta(days=1), merged_at=merged, escaped_at=escape_after_cutoff),
+                ]
+                snap = _mock_pit_snapshot(prs, cutoff, window_days)
 
+                self.assertEqual(snap["matured_count"], 1)
+                self.assertEqual(snap["defaults"], 0)
+                self.assertEqual(snap["pd_rate"], 0.0)
 
-@pytest.mark.parametrize("window_days", [7, 14, 30])
-def test_post_merge_escape_after_cutoff_is_ignored(window_days: int):
-    merged = _utc(2026, 11, 1)
-    cutoff = merged + timedelta(days=window_days)
-    escape_after_cutoff = cutoff + timedelta(days=1)
+    def test_maturity_windows_exclude_immature_prs(self):
+        cutoff = _utc(2026, 12, 19)
+        prs = [
+            _make_pr(1, _utc(2026, 12, 10), merged_at=_utc(2026, 12, 11)),
+            _make_pr(2, _utc(2026, 12, 1), merged_at=_utc(2026, 12, 2)),
+            _make_pr(3, _utc(2026, 11, 10), merged_at=_utc(2026, 11, 12)),
+        ]
 
-    prs = [
-        _make_pr(10, merged - timedelta(days=1), merged_at=merged, escaped_at=escape_after_cutoff),
-    ]
+        self.assertEqual(_mock_pit_snapshot(prs, cutoff, 7)["matured_prs"], [1, 2, 3])
+        self.assertEqual(_mock_pit_snapshot(prs, cutoff, 14)["matured_prs"], [2, 3])
+        self.assertEqual(_mock_pit_snapshot(prs, cutoff, 30)["matured_prs"], [3])
 
-    snap = _mock_pit_snapshot(prs, cutoff, window_days)
-
-    assert snap["matured_count"] == 1
-    assert snap["defaults"] == 0
-    assert snap["pd_rate"] == 0.0
-
-
-def test_maturity_windows_exclude_immature_prs():
-    cutoff = _utc(2026, 12, 19)
-    prs = [
-        _make_pr(1, _utc(2026, 12, 10), merged_at=_utc(2026, 12, 11)),
-        _make_pr(2, _utc(2026, 12, 1), merged_at=_utc(2026, 12, 2)),
-        _make_pr(3, _utc(2026, 11, 10), merged_at=_utc(2026, 11, 12)),
-    ]
-
-    s7 = _mock_pit_snapshot(prs, cutoff, 7)
-    s14 = _mock_pit_snapshot(prs, cutoff, 14)
-    s30 = _mock_pit_snapshot(prs, cutoff, 30)
-
-    assert s7["matured_prs"] == [1, 2, 3]
-    assert s14["matured_prs"] == [2, 3]
-    assert s30["matured_prs"] == [3]
+    def test_min_rated_constant_unchanged(self):
+        self.assertEqual(MIN_RATED, 30)
 
 
-def test_min_rated_constant_unchanged():
-    assert MIN_RATED == 30
+if __name__ == "__main__":
+    unittest.main()
