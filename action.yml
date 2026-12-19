@@ -18,6 +18,11 @@ inputs:
   post-comment:
     description: Create or update Kefil's comment on the pull request ("true" or "false").
     default: "true"
+  live-progress:
+    description: >-
+      When posting comments, show a separate live process-status comment for each
+      agent PR run ("true" or "false"). The final rating comment is unchanged in authority.
+    default: "true"
   fail-on:
     description: Fail the check at this decision or above (never, block, strict). Keep "never" for the first four weeks.
     default: never
@@ -88,6 +93,7 @@ runs:
         KEFIL_PR: ${{ github.event.pull_request.number }}
         KEFIL_LANG: ${{ inputs.languages }}
         KEFIL_POST: ${{ inputs.post-comment }}
+        KEFIL_LIVE_PROGRESS: ${{ inputs.live-progress }}
         KEFIL_FAIL_ON: ${{ inputs.fail-on }}
         KEFIL_OSV: ${{ inputs.osv }}
         KEFIL_DAYS: ${{ inputs.days }}
@@ -99,6 +105,7 @@ runs:
               --fail-on "$KEFIL_FAIL_ON" --days "$KEFIL_DAYS" --hold-back "$KEFIL_HOLD_BACK"
               --agent-keys "$KEFIL_AGENT_KEYS" --cause-keys "$KEFIL_CAUSE_KEYS")
         if [ "$KEFIL_POST" = "true" ]; then args+=(--post); fi
+        if [ "$KEFIL_POST" = "true" ] && [ "$KEFIL_LIVE_PROGRESS" = "true" ]; then args+=(--live-progress); fi
         if [ "$KEFIL_OSV" != "true" ]; then args+=(--no-osv); fi
         # Advisory mode: if GitHub cannot be read, warn instead of failing the check.
         if [ "$KEFIL_FAIL_ON" = "never" ]; then args+=(--soft-errors); fi
