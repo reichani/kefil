@@ -38,7 +38,7 @@ class TestAction(unittest.TestCase):
     def test_every_input_is_used(self):
         inputs = inputs_with_defaults()
         self.assertEqual(set(inputs), {"github-token", "languages", "post-comment", "fail-on", "days",
-                                       "hold-back", "agent-keys", "cause-keys", "osv"})
+                                       "hold-back", "agent-keys", "cause-keys", "osv", "live-progress"})
         runs = ACTION.split("\nruns:\n", 1)[1]
         for name in inputs:
             self.assertIn("${{ inputs.%s }}" % name, runs, name)
@@ -48,9 +48,11 @@ class TestAction(unittest.TestCase):
         args = kefil_cli.build_parser().parse_args([
             "pr", "--repo", "o/r", "--number", "1", "--lang", d["languages"], "--fail-on", d["fail-on"],
             "--days", d["days"], "--hold-back", d["hold-back"], "--agent-keys", d["agent-keys"],
-            "--cause-keys", d["cause-keys"], "--post"])
+            "--cause-keys", d["cause-keys"], "--post", "--live-progress"])
         self.assertEqual(args.fail_on, "never")            # advisory unless the user opts in
         self.assertEqual(d["post-comment"], "true")
+        self.assertEqual(d["live-progress"], "true")
+        self.assertTrue(args.live_progress)
 
     def test_inputs_reach_the_shell_only_through_env(self):
         run_blocks = re.findall(r"^      run: \|\n((?:        .*\n?)+)", ACTION, flags=re.M)
@@ -129,15 +131,20 @@ class _FakeGitHub(BaseHTTPRequestHandler):
             n = int(parts[2])
             if method == "GET":
                 return self._send(200, st["comments"].get(n, [])[sl])
-            st["comments"].setdefault(n, []).append({"id": 7000 + n, "body": payload["body"]})
-            return self._send(201, {"id": 7000 + n})
+            cid = st["next_comment_id"]
+            st["next_comment_id"] += 1
+            st["comments"].setdefault(n, []).append({"id": cid, "body": payload["body"]})
+            st["comment_writes"].append(payload["body"])
+            return self._send(201, {"id": cid})
         if method == "PATCH" and path.startswith("/issues/comments/"):
             cid = int(parts[-1])
             for cs in st["comments"].values():
                 for c in cs:
                     if c["id"] == cid:
                         c["body"] = payload["body"]
-            return self._send(200, {"id": cid})
+                        st["comment_writes"].append(payload["body"])
+                        return self._send(200, {"id": cid})
+            return self._send(404, {"message": "Not Found"})
         return self._send(404, {"message": "Not Found"})
 
     def do_GET(self):
@@ -190,7 +197,8 @@ class TestActionEndToEnd(unittest.TestCase):
                       "closed_at": None, "merged_at": None, "updated_at": _ago(0)})
         files = {400: [{"filename": "app/orders/export.py", "additions": 120, "deletions": 4},
                        {"filename": "tests/test_export.py", "additions": 40, "deletions": 0}]}
-        _FakeGitHub.state = {"pulls": pulls, "files": files, "comments": {}, "auth": []}
+        _FakeGitHub.state = {"pulls": pulls, "files": files, "comments": {}, "auth": [],
+                             "next_comment_id": 7000, "comment_writes": []}
         self.tmp = tempfile.mkdtemp()
 
     def tearDown(self):
@@ -204,11 +212,15 @@ class TestActionEndToEnd(unittest.TestCase):
             "GITHUB_API_URL": f"http://127.0.0.1:{self.server.server_address[1]}",
             "GITHUB_OUTPUT": os.path.join(self.tmp, "output"),
             "GITHUB_STEP_SUMMARY": os.path.join(self.tmp, "summary"),
+            "GITHUB_RUN_ID": "12345",
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_JOB": "rate",
             "GITHUB_TOKEN": "test-token",
             "KEFIL_REPO": "acme/shop",
             "KEFIL_PR": str(number),
             "KEFIL_LANG": defaults["languages"],
             "KEFIL_POST": defaults["post-comment"],
+            "KEFIL_LIVE_PROGRESS": defaults["live-progress"],
             "KEFIL_FAIL_ON": defaults["fail-on"],
             "KEFIL_DAYS": defaults["days"],
             "KEFIL_HOLD_BACK": defaults["hold-back"],
@@ -225,7 +237,7 @@ class TestActionEndToEnd(unittest.TestCase):
             return dict(line.split("=", 1) for line in f.read().splitlines())
 
     def test_agent_pull_request_gets_one_comment_kept_up_to_date(self):
-        r = self.run_step(400)
+        r = self.run_step(400, KEFIL_LIVE_PROGRESS="false")
         self.assertEqual(r.returncode, 0, r.stderr)
         comments = _FakeGitHub.state["comments"][400]
         self.assertEqual(len(comments), 1)
@@ -238,10 +250,44 @@ class TestActionEndToEnd(unittest.TestCase):
         self.assertTrue(all(a == "Bearer test-token" for a in _FakeGitHub.state["auth"]))
 
         _FakeGitHub.state["files"][400].append({"filename": "app/orders/views.py", "additions": 30, "deletions": 2})
-        r = self.run_step(400, KEFIL_LANG="en,tr")
+        r = self.run_step(400, KEFIL_LANG="en,tr", KEFIL_LIVE_PROGRESS="false")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(_FakeGitHub.state["comments"][400]), 1)        # edited, not duplicated
         self.assertIn("in 3 files", _FakeGitHub.state["comments"][400][0]["body"])
+
+    def test_default_live_progress_is_separate_and_finalizes_in_place(self):
+        r = self.run_step(400, KEFIL_LANG="en,tr")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        st = _FakeGitHub.state
+        comments = st["comments"][400]
+        self.assertEqual(len(comments), 2)
+        marker = "<!-- kefil:process-status:12345-1-rate -->"
+        progress = next(c for c in comments if marker in c["body"])
+        rating = next(c for c in comments if "<!-- kefil:pr-comment -->" in c["body"])
+        self.assertNotEqual(progress["id"], rating["id"])
+        self.assertIn("[GitHub Actions #12345]", progress["body"])
+        self.assertIn("**Show or publish the result:** ✓ Completed", progress["body"])
+        self.assertIn("**Sonucu göster veya yayımla:** ✓ Tamamlandı", progress["body"])
+        self.assertIn("**Check new dependencies:** – Skipped", progress["body"])
+        self.assertNotIn("⏳ In progress", progress["body"])
+        self.assertTrue(any(marker in body and "⏳ In progress" in body
+                            for body in st["comment_writes"]))
+        self.assertIn("closed 38, caught 4, escaped 1", rating["body"])
+        decision = self.outputs()
+
+        # A new run gets its own status, not a new authoritative rating comment.
+        r = self.run_step(400, GITHUB_RUN_ID="12346")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        comments = st["comments"][400]
+        self.assertEqual(len(comments), 3)
+        self.assertEqual(sum("<!-- kefil:pr-comment -->" in c["body"] for c in comments), 1)
+        self.assertEqual(self.outputs(), decision)
+
+        # Opting out of status comments leaves the rating decision unchanged.
+        r = self.run_step(400, GITHUB_RUN_ID="12347", KEFIL_LIVE_PROGRESS="false")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(st["comments"][400]), 3)
+        self.assertEqual(self.outputs(), decision)
 
     def test_human_pull_request_is_skipped_without_a_comment(self):
         r = self.run_step(401)
