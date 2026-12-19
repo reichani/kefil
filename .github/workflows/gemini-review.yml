@@ -34,6 +34,7 @@ jobs:
           git diff "$BASE...$HEAD" | head -c 60000 > /tmp/pr_diff.txt
 
       - name: Run Gemini Read-Only Review
+        continue-on-error: true
         id: gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
