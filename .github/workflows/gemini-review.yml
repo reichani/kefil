@@ -1,0 +1,136 @@
+name: Gemini Second-Eyes Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Read-only 4-Eyes Review
+    runs-on: ubuntu-latest
+    # Fork PR'larda secret erişimi olmadığı için güvenli şekilde atla
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect PR diff and changed files
+        id: diff
+        run: |
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          git diff --stat "$BASE...$HEAD" > /tmp/changed_files.txt
+          # Çok büyük PR'larda token taşmasını önlemek için 60.000 karakter ile sınırla
+          git diff "$BASE...$HEAD" | head -c 60000 > /tmp/pr_diff.txt
+
+      - name: Run Gemini Read-Only Review
+        id: gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.request
+
+          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not api_key:
+              raise SystemExit("GEMINI_API_KEY secret is missing.")
+
+          with open("/tmp/changed_files.txt", "r", encoding="utf-8", errors="replace") as f:
+              changed_files = f.read()
+          with open("/tmp/pr_diff.txt", "r", encoding="utf-8", errors="replace") as f:
+              pr_diff = f.read()
+
+          prompt = f"""Act strictly as a read-only second-eyes reviewer (4-eyes principle) for reichani/kefil.
+          Do NOT suggest rewriting the entire PR. Keep the review concise and actionable.
+
+          Check these 4 areas:
+          1. Scope & Policy Isolation: Are changes confined to the stated scope? Any unintended change to MIN_RATED = 30, risk engine, workflows, or hold-back rules?
+          2. Data Leakage / Methodology: In any research or replay scripts, is there look-ahead bias or non-time-ordered splitting?
+          3. Reproducibility: Are inputs pinned, seeds fixed, and verification/test commands explicit?
+          4. Caveats & Auditability: Are limitations (missing human fixes, non-defect closures, task mix, censoring) clearly documented?
+
+          Format your response in Markdown with:
+          - **Verdict:** `PASS` or `BLOCKER`
+          - **Findings:** Concise bullet points with file paths where possible.
+
+          PR Title: {os.environ.get("PR_TITLE", "")}
+          PR Description:
+          {os.environ.get("PR_BODY", "")[:4000]}
+
+          Changed Files:
+          ```
+          {changed_files}
+          ```
+
+          Diff (may be truncated at 60k chars):
+          ```diff
+          {pr_diff}
+          ```
+          """
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+          payload = {
+              "contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {"temperature": 0.1}
+          }
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=90) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+
+          text = data["candidates"][0]["content"]["parts"][0]["text"]
+          header = "<!-- gemini-second-eyes -->\n### Gemini Second-Eyes Review (Read-Only)\n\n"
+          footer = "\n\n---\n_Automated second-eyes check. Human sign-off is still required before merge._"
+          with open("/tmp/review_comment.md", "w", encoding="utf-8") as f:
+              f.write(header + text + footer)
+          EOF
+
+      - name: Post or update PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('/tmp/review_comment.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+
+            const comments = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.data.find(c =>
+              c.user.type === 'Bot' && c.body && c.body.includes('<!-- gemini-second-eyes -->')
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
