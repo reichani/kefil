@@ -179,7 +179,7 @@ To try it on your own agents with help, or if you have no one technical to set i
 
 ## Data boundary
 
-Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain.
+Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain. For an organization assessing Kefil under KVKK or GDPR, [docs/PRIVACY.md](docs/PRIVACY.md) lists the data it touches, where it stays and what leaves ([Türkçe](docs/PRIVACY.tr.md)).
 
 ## Security
 
