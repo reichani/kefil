@@ -26,6 +26,8 @@ Cause: #123
 
 The `agent-lines` workflow runs Kefil's line check (`python3 src/kefil_cli.py check`) on every pull request. It warns, without failing, when one of these lines is missing or names an agent the map does not know. Fix the description when it warns.
 
+The `data-boundary` workflow fails a pull request that adds a secret, personal data, an internal URL or anything under `data/participants/` that is not an aggregate table (docs/DATA-BOUNDARY.md, Automatic check). Do not add `kefil-boundary: allow` to get past it; remove the value. Only the maintainer decides that a match is intended, except for test samples in `tests/test_data_boundary.py`.
+
 Run the tests before opening a pull request (standard library only):
 
 ```text

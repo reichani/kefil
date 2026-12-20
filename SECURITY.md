@@ -31,4 +31,5 @@ Kefil is maintained by one person. You can expect an acknowledgement within 7 da
 - The engine uses the Python standard library only; there are no third-party Python packages to compromise.
 - CI runs with read-only repository permissions, does not keep the checkout token, and uses GitHub Actions pinned to full commit SHAs, updated by Dependabot and merged by a human.
 - `.github/CODEOWNERS` assigns every path to the maintainer, who reviews each pull request.
+- The `data-boundary` workflow fails any pull request that adds a secret, personal data or an internal URL (docs/DATA-BOUNDARY.md, Automatic check). It runs the checker from `main`, read-only, and never prints what it found.
 - Kefil applies its own rule to itself: a change to `.github/workflows/` is an R4 path and is never accepted from an agent without the maintainer.
