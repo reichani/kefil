@@ -84,19 +84,25 @@ Written on 21 December 2026, before any time-ordered outcome has been computed; 
 - Verified default (for E2): the verified class of [VERIFIED-DEFAULT.md](VERIFIED-DEFAULT.md). On AIDev only rule V1 can be applied (GitHub's revert record, or a revert of P's commits), because the line-tracing rules need full clones; on Kefil's own repositories and pilots all verified rules apply.
 - Sensitivity, reported but not used for decisions: the broad proxy of ELIGIBILITY_RESEARCH.md, and caught only.
 
-**Data, named before freezing.**
+**Data, named before freezing.** Three layers, in this order of authority. The long-term layer is a proposal; it does not exist yet.
 
-| Source | Role | Why |
-|---|---|---|
-| AIDev, current release (Li, Zhang and Hassan, MSR 2026; CC BY 4.0), event tables with timestamps | Primary for E1 and E2 | The only source with both closed-without-merge and revert records over enough channels that pass 10 closed pull requests. Download date and SHA-256 of every table recorded before the first outcome is computed. Tuning period: opened 24 December 2024 to 30 September 2025 (baseline rate and code testing only). Evaluation period: opened 1 October 2025 to 28 February 2026; units whose 30-day follow-up runs past the data's end are censored |
-| [Merged While Red](https://github.com/bugrasitemkar/agent-pr-outcomes) (Sitemkar 2026; data CC BY 4.0), 2,211 merged agent pull requests in 571 repositories, 29 revert-or-fix events within 14 days, all audited by hand (label precision 62–76% by its README) | Label check for E2, not a source of events | It holds merged pull requests only (no closed-without-merge), about 3.9 pull requests per repository on average, and 29 events, so few channels reach 10 and it cannot supply 20 verified defaults. Kefil's V1 rule is applied to it with the same 14-day window and compared with its audited labels; if V1's precision there is below 50%, every E2 result is reported as unreliable |
-| Kefil's own repositories and consenting pilots, from the merge of this section to the date cap | E2 events after the AIDev stream, all verified rules | Real organizations, full verified-default rules; events accrue slowly, which is why E2 is sequential |
+| Layer | Source | Role in this test | Status |
+|---|---|---|---|
+| 1. Bridge | AIDev, current release (Li, Zhang and Hassan, MSR 2026; CC BY 4.0), event tables with timestamps, plus targeted human labels | Primary for E1. For E2, its events count only after a person confirms them (below) | Public data; labeller to be named by the maintainer |
+| 2. Pool (proposed) | A federated pool of consenting pilot organizations, described under "Agent credit bureau" below | Adds E2 events as they are confirmed; becomes the primary source once it holds more confirmed defaults than layer 1 | Design only; needs its own pull request, consent terms and legal review |
+| 3. Label check | [Merged While Red](https://github.com/bugrasitemkar/agent-pr-outcomes) (Sitemkar 2026; data CC BY 4.0): 2,211 merged agent pull requests in 571 repositories, 29 revert-or-fix events within 14 days, all audited by hand (label precision 62–76% by its README) | Not a source of events. Kefil's V1 rule is applied to it with the same 14-day window and compared with its audited labels; if V1's precision there is below 50%, every E2 result is reported as unreliable | Public data |
+
+AIDev details: download date and SHA-256 of every table recorded before the first outcome is computed. Tuning period: opened 24 December 2024 to 30 September 2025 (baseline rate and code testing only). Evaluation period: opened 1 October 2025 to 28 February 2026; units whose 30-day follow-up runs past the data's end are censored. Merged While Red holds merged pull requests only, about 3.9 per repository on average, so few of its channels reach 10; that is why it checks labels and adds no events.
+
+**What counts as a verified default in E2.** A unit counts toward the sequential test only when both hold: a verified rule of VERIFIED-DEFAULT.md matched (on AIDev, V1 only), and a person who did not write the rules confirmed it on the evidence, without seeing the unit's provisional grade. The source of each unit is recorded before it is reviewed. Unconfirmed V1 events are used only for the corrected rates below, never for the stopping rule.
+
+**Targeted human labelling (layer 1).** A person does not review every case, only the ones where the proxy is most likely wrong: every V1 event in S1 (to confirm or reject it), and a stratified sample of S1 units without an event, sampled densely in the high-suspicion stratum H of [CAPTURE-QUALITY.md](CAPTURE-QUALITY.md) (Y2) and sparsely in the rest. Proxy rates on all of AIDev are then reported both raw and corrected with the precision and miss rate measured on that sample (Horvitz-Thompson weights, as in Y2). Corrected rates are reported next to raw ones, never in their place.
 
 **E1: calibration, one fixed analysis.** All AIDev data exist at once, so E1 is computed once, after the code is tested on the tuning period. Metric M1: Brier skill score of the Jeffreys mean against B0 (the pooled fail rate of the tuning period, one number), 1 − Brier / Brier(B0), in S1 (decides), S0, S2, S3 (reported). Intervals: bootstrap over repositories, 2,000 resamples, seed 20270113, 95% percentile. Minimum sample: 200 pull requests in S1 from 30 repositories.
 
 **E2: escalation, sequential.** Verified defaults are rare (2 in 238 mature pull requests in the second own repository, [#49](https://github.com/reichani/kefil/pull/49)), so E2 does not wait for a fixed count and does not look at the data whenever it likes. It follows a group-sequential design with a pre-written stopping rule, coded in [benchmarks/aidev/sequential_design.py](../benchmarks/aidev/sequential_design.py):
 
-- Information: verified defaults among S1 pull requests, counted in the order the defaults became known (AIDev in calendar order first, then own repositories and pilots).
+- Information: verified defaults (confirmed as above) among S1 pull requests, from layer 1 and, once it exists, layer 2, counted in the order they are confirmed. The source of each is recorded; results are also reported per source.
 - Statistic at each look: z = log of the risk ratio of verified defaults, BB-or-worse against the rest, with 0.5 added to every cell, divided by its bootstrap standard error over repositories (2,000 resamples, seed 20270113).
 - Looks after 5, 10, 15 and 20 verified defaults. Efficacy boundary (clearly better): z ≥ 4.333, 2.963, 2.359, 2.014. Futility (clearly worse, from the second look): z ≤ 0. Otherwise continue.
 - Boundary method: Lan-DeMets alpha spending of O'Brien-Fleming type, one-sided false-positive rate 0.025 over the whole test (O'Brien and Fleming 1979; Lan and DeMets 1983). It was chosen because early looks with 5 or 10 events are very noisy: this spending keeps almost all of the error budget for the final look, so a stop after a few events needs overwhelming evidence, and stopping because the result "looks good" cannot inflate false positives. Futility is non-binding, so stopping for it cannot raise the false-positive rate. A Bayesian sequential rule was not chosen because it would need a prior for the risk ratio that cannot be justified from current data. `tests/test_sequential_design.py` checks by simulation that the boundaries spend 0.025.
@@ -115,11 +121,23 @@ Also reported, not decisive: M4, the fail rate of provisional AAA/AA in S1 next 
 
 **Owners.** Analysis: Claude (development agent). Thresholds, freeze and the decision to switch on: the maintainer. Results enter the repository as aggregate tables only.
 
+## Agent credit bureau (proposal for the long term)
+
+This is a proposed direction, not something Kefil does today. It turns validation from a one-time test into continuous monitoring, the way a credit bureau turns many lenders' repayment records into shared evidence.
+
+- **How it would work.** Each pilot organization runs Kefil in its own repository, as today. Raw data never leaves it. With the explicit, written consent of its accountable person, it sends only an aggregate table per agent channel and window (closed, caught, verified, probable and proxy defaults, upper bounds) to a shared pool, as [DATA-BOUNDARY.md](DATA-BOUNDARY.md) already allows for approved aggregates. The data-boundary check proposed in [#48](https://github.com/reichani/kefil/pull/48) would run on every table before it is sent.
+- **Champion and challenger.** On the pooled data the current rule (rating from 30) and the challenger (provisional grade from 10) are computed side by side, every quarter, as banks run a challenger model beside the production model before replacing it. A change of rule still needs a decision record; the pool supplies the evidence, it does not decide.
+- **Why it lasts.** Every new installation adds evidence, so the method becomes more accurate as it spreads, and each pilot is both a user and a data partner.
+- **Risks, stated plainly.** Who governs the pool and who may see what; personal data under KVKK and GDPR (an agent channel used by one person is that person's work record, see [#47](https://github.com/reichani/kefil/pull/47)); consent that can be withdrawn, with that organization's rows removed; small pools that let a member be recognized (no table is published until it combines enough organizations); and incentives to under-report defects. None of these is solved by this document.
+- **What it needs before it exists.** Its own pull request with the pool's data schema and the data-boundary check, a consent template read by a lawyer, a governance note on who runs the pool, and at least two consenting pilots.
+
 ## Decisions for the maintainer
 
 | Decision | Owner | When |
 |---|---|---|
 | Accept the design and freeze the hypothesis by merging | Maintainer | before the January test starts (Faz 2 of the pilot plan, from 13 January 2027) |
-| Approve the 30% escalation cap, the sample floor, the data sources and the sequential boundaries, or change them | Maintainer | same merge |
+| Approve the 30% escalation cap, the sample floor, the data layers and the sequential boundaries, or change them | Maintainer | same merge |
+| Name the person who confirms verified defaults (not the author of the rules) | Maintainer | before the first look |
+| Agent credit bureau: policy, consent terms, partner outreach | Maintainer decides; Claude drafts the pool schema, consent template and governance note | after two consenting pilots |
 | Switch the tier on by default, at 10, 20, or not at all | Maintainer | after E1, and after E2 ends or on 30 April 2027, by the decision rule above |
 | Action inputs and weekly report line | Claude, in a separate pull request | only if the tier is switched on |
