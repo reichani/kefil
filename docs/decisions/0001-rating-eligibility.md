@@ -9,6 +9,7 @@
 1. The rating floor stays at 30 mature closed pull requests per agent channel. Ratings and review decisions (LIGHT_REVIEW to STRICT_HUMAN_GATE) are given only from 30.
 2. A second tier is proposed and built switched off: from 10 to 29 mature closed pull requests, a **provisional grade** with its 95% upper bound, which can only make review stricter. Specification: [PROVISIONAL-TIER.md](../PROVISIONAL-TIER.md).
 3. Whether the tier is switched on, at 10, at 20 or not at all, is decided by a time-ordered test whose hypothesis, metrics and decision rule were written down before the test ([PROVISIONAL-TIER.md, pre-registered hypothesis](../PROVISIONAL-TIER.md#pre-registered-hypothesis-january-2027-time-ordered-test)).
+4. Each agent's own figures keep updating with every closed pull request. Only the validation of the rule is sequential: looks after every 5 verified defaults with a pre-written stopping rule (Lan-DeMets alpha spending of O'Brien-Fleming type, one-sided false-positive rate 0.025), a final decision at 20 verified defaults or on 30 April 2027, and the 30 rule unchanged if the evidence is insufficient by then. Primary data: the AIDev current release; Merged While Red checks the defect labels; Kefil's own repositories and pilots add events after that ([PROVISIONAL-TIER.md](../PROVISIONAL-TIER.md#pre-registered-hypothesis-january-2027-time-ordered-test), [sequential_design.py](../../benchmarks/aidev/sequential_design.py)).
 
 ## History
 
@@ -50,6 +51,8 @@ The maintainer asked what lowering the floor to 10 would cost. The answer that l
 
 A provisional grade gives the practical benefit at 10 (attention aimed at risky changes earlier) without changing any decision that relies on a rating: below 30 everything is still read by a person, and the grade can only make review stricter. The question whether 10 is enough is moved to a test that can answer it.
 
+The maintainer then asked whether every defect should count as it comes, rather than waiting for a fixed number. For each agent it already does. For the validation of the rule, a fixed count of 20 verified defaults was replaced the same day with a sequential design, so that a clear answer can stop the test early and an unclear one cannot be read as success.
+
 ## Evidence still missing
 
 - A time-ordered replay on event timestamps (planned from January 2027 on AIDev, [PROVISIONAL-TIER.md](../PROVISIONAL-TIER.md#pre-registered-hypothesis-january-2027-time-ordered-test)).
@@ -58,7 +61,7 @@ A provisional grade gives the practical benefit at 10 (attention aimed at risky 
 
 ## What would change this decision
 
-- The pre-registered decision rule switches the tier on at 10 or 20, or leaves it off.
+- The pre-registered decision rule switches the tier on at 10 or 20, or leaves it off. If the evidence is insufficient on 30 April 2027, the tier stays off and the 30 rule stays as it is.
 - Lowering `MIN_RATED` itself, or lightening review below 30, needs a new decision record with human-adjudicated outcomes and two pilots. This record does not authorize it.
 
 ## Consistency with external statements

@@ -1,6 +1,6 @@
 # Provisional tier: a grade from 10 closed pull requests, decisions from 30
 
-**Status: proposal under test, 21 December 2026. Off by default.** Nothing here changes what Kefil decides today: `MIN_RATED` stays 30, `evaluate_pr` is unchanged, and every channel below 30 mature closed pull requests still gets HUMAN_REVIEW_REQUIRED and no rating ([RISK-ENGINE.md](RISK-ENGINE.md)). The rule below is a hypothesis. It is tested in the January 2027 time-ordered test with the pre-registered plan at the end of this document, and is switched on by default only if that test supports it. Why it exists: [decisions/0001-rating-eligibility.md](decisions/0001-rating-eligibility.md). Türkçe özet: [PROVISIONAL-TIER.tr.md](PROVISIONAL-TIER.tr.md).
+**Status: proposal under test, 21 December 2026. Off by default.** Nothing here changes what Kefil decides today: `MIN_RATED` stays 30, `evaluate_pr` is unchanged, and every channel below 30 mature closed pull requests still gets HUMAN_REVIEW_REQUIRED and no rating ([RISK-ENGINE.md](RISK-ENGINE.md)). The rule below is a hypothesis. It is tested with the pre-registered plan at the end of this document: a time-ordered replay from January 2027 and a sequential check that ends by 30 April 2027. It is switched on by default only if that plan supports it. Why it exists: [decisions/0001-rating-eligibility.md](decisions/0001-rating-eligibility.md). Türkçe özet: [PROVISIONAL-TIER.tr.md](PROVISIONAL-TIER.tr.md).
 
 ## The rule
 
@@ -70,41 +70,48 @@ The 30-pull-request rule has been described in external material (the Mozilla le
 
 ## Pre-registered hypothesis (January 2027 time-ordered test)
 
-Written on 21 December 2026, before any time-ordered outcome has been computed. What had been seen before: the aggregate AIDev counts per channel (no order, [ELIGIBILITY_RESEARCH.md](../benchmarks/aidev/ELIGIBILITY_RESEARCH.md)), the random-partition Brier scores of [#39](https://github.com/reichani/kefil/pull/39), the no-channel baseline in [decisions/0001](decisions/0001-rating-eligibility.md) and the two own-repository backtests of [#49](https://github.com/reichani/kefil/pull/49). No chronological replay of AIDev has been run. This section is frozen by the commit that merges it; a later change is a deviation and is reported as one, with its reason, next to the results.
+Written on 21 December 2026, before any time-ordered outcome has been computed; the sequential part was added the same day at the maintainer's request. What had been seen before: the aggregate AIDev counts per channel (no order, [ELIGIBILITY_RESEARCH.md](../benchmarks/aidev/ELIGIBILITY_RESEARCH.md)), the random-partition Brier scores of [#39](https://github.com/reichani/kefil/pull/39), the no-channel baseline in [decisions/0001](decisions/0001-rating-eligibility.md) and the two own-repository backtests of [#49](https://github.com/reichani/kefil/pull/49). No chronological replay of AIDev has been run. This section is frozen by the commit that merges it; a later change is a deviation and is reported as one, with its reason, next to the results.
 
-**Question.** For a channel with 10 to 29 mature closed pull requests, does the provisional grade carry enough information to be shown, and does escalation point at riskier pull requests without raising most of them?
+**What is tested, and what is not.** Each agent's own figures already move with every closed pull request: the early signal, the provisional grade and, from 30, the rating are recomputed on every run. Nothing here slows that down. What is tested is the rule itself: whether a grade from 10 is informative enough to show, and whether escalating on a low grade points at riskier changes.
 
-**Data.**
-
-- Primary, D1: the current AIDev release (Li, Zhang and Hassan, MSR 2026; CC BY 4.0), event tables with timestamps (pull requests, timeline, commits). The download date and SHA-256 of every table are recorded before the first outcome is computed. Tuning period: pull requests opened 24 December 2024 to 30 September 2025, used only for the baseline rate and to test the code. Evaluation period: opened 1 October 2025 to 28 February 2026. Units whose 30-day follow-up after merge ends after the data's last day are censored and left out.
-- Descriptive, D2: this repository and the second own repository, with the full verified-default rules of [VERIFIED-DEFAULT.md](VERIFIED-DEFAULT.md). Too few events for a decision; reported only.
+**Question.** For a channel with 10 to 29 mature closed pull requests: (E1) does the provisional estimate predict outcomes better than knowing nothing about the channel, and (E2) are pull requests graded BB or worse more likely to become verified defaults than the others?
 
 **Unit and point in time.** Each agent pull request P of channel c (agent × repository), at its opening time t. History H(t): c's pull requests closed in [t − 90 days, t − 7 days], with an escape counted only if the correction was merged before t. n = number of pull requests in H(t). Strata: S0 n = 1 to 9; S1 n = 10 to 19; S2 n = 20 to 29; S3 n ≥ 30.
 
-**Outcome.** Fail = closed without merge, or merged and reverted within 30 days (rule V1 of VERIFIED-DEFAULT.md: GitHub's revert record or a revert of P's commits). Sensitivity outcomes, reported but not used for the decision: the broad proxy of ELIGIBILITY_RESEARCH.md, and caught only.
+**Outcomes.**
 
-**Predictions.** Jeffreys posterior mean of PD fail from H(t) (for calibration); the provisional grade of P from H(t) and P's own files (for escalation). Baseline B0: the pooled fail rate of all channels in the tuning period, one number, fixed before evaluation.
+- Fail (for E1): closed without merge, or merged and a verified default within 30 days.
+- Verified default (for E2): the verified class of [VERIFIED-DEFAULT.md](VERIFIED-DEFAULT.md). On AIDev only rule V1 can be applied (GitHub's revert record, or a revert of P's commits), because the line-tracing rules need full clones; on Kefil's own repositories and pilots all verified rules apply.
+- Sensitivity, reported but not used for decisions: the broad proxy of ELIGIBILITY_RESEARCH.md, and caught only.
 
-**Metrics.**
+**Data, named before freezing.**
 
-| ID | Metric | Stratum |
+| Source | Role | Why |
 |---|---|---|
-| M1 | Brier skill score of the Jeffreys mean against B0: 1 − Brier / Brier(B0) | S1 (decides), S0, S2, S3 (reported) |
-| M2 | Escalation lift: fail rate of pull requests graded BB to D, divided by the fail rate of the rest | S1 (decides), S2 (reported) |
-| M3 | Escalation share: pull requests graded BB to D, over all | S1 |
-| M4 | Fail rate of provisional AAA/AA in S1 next to rated AAA/AA in S3 | reported only |
+| AIDev, current release (Li, Zhang and Hassan, MSR 2026; CC BY 4.0), event tables with timestamps | Primary for E1 and E2 | The only source with both closed-without-merge and revert records over enough channels that pass 10 closed pull requests. Download date and SHA-256 of every table recorded before the first outcome is computed. Tuning period: opened 24 December 2024 to 30 September 2025 (baseline rate and code testing only). Evaluation period: opened 1 October 2025 to 28 February 2026; units whose 30-day follow-up runs past the data's end are censored |
+| [Merged While Red](https://github.com/bugrasitemkar/agent-pr-outcomes) (Sitemkar 2026; data CC BY 4.0), 2,211 merged agent pull requests in 571 repositories, 29 revert-or-fix events within 14 days, all audited by hand (label precision 62–76% by its README) | Label check for E2, not a source of events | It holds merged pull requests only (no closed-without-merge), about 3.9 pull requests per repository on average, and 29 events, so few channels reach 10 and it cannot supply 20 verified defaults. Kefil's V1 rule is applied to it with the same 14-day window and compared with its audited labels; if V1's precision there is below 50%, every E2 result is reported as unreliable |
+| Kefil's own repositories and consenting pilots, from the merge of this section to the date cap | E2 events after the AIDev stream, all verified rules | Real organizations, full verified-default rules; events accrue slowly, which is why E2 is sequential |
 
-Intervals: bootstrap over repositories (whole repositories resampled), 2,000 resamples, seed 20270113, 95% percentile intervals. Minimum sample: at least 200 pull requests in S1 from at least 30 repositories, with at least 20 fails. Below that the result is inconclusive.
+**E1: calibration, one fixed analysis.** All AIDev data exist at once, so E1 is computed once, after the code is tested on the tuning period. Metric M1: Brier skill score of the Jeffreys mean against B0 (the pooled fail rate of the tuning period, one number), 1 − Brier / Brier(B0), in S1 (decides), S0, S2, S3 (reported). Intervals: bootstrap over repositories, 2,000 resamples, seed 20270113, 95% percentile. Minimum sample: 200 pull requests in S1 from 30 repositories.
+
+**E2: escalation, sequential.** Verified defaults are rare (2 in 238 mature pull requests in the second own repository, [#49](https://github.com/reichani/kefil/pull/49)), so E2 does not wait for a fixed count and does not look at the data whenever it likes. It follows a group-sequential design with a pre-written stopping rule, coded in [benchmarks/aidev/sequential_design.py](../benchmarks/aidev/sequential_design.py):
+
+- Information: verified defaults among S1 pull requests, counted in the order the defaults became known (AIDev in calendar order first, then own repositories and pilots).
+- Statistic at each look: z = log of the risk ratio of verified defaults, BB-or-worse against the rest, with 0.5 added to every cell, divided by its bootstrap standard error over repositories (2,000 resamples, seed 20270113).
+- Looks after 5, 10, 15 and 20 verified defaults. Efficacy boundary (clearly better): z ≥ 4.333, 2.963, 2.359, 2.014. Futility (clearly worse, from the second look): z ≤ 0. Otherwise continue.
+- Boundary method: Lan-DeMets alpha spending of O'Brien-Fleming type, one-sided false-positive rate 0.025 over the whole test (O'Brien and Fleming 1979; Lan and DeMets 1983). It was chosen because early looks with 5 or 10 events are very noisy: this spending keeps almost all of the error budget for the final look, so a stop after a few events needs overwhelming evidence, and stopping because the result "looks good" cannot inflate false positives. Futility is non-binding, so stopping for it cannot raise the false-positive rate. A Bayesian sequential rule was not chosen because it would need a prior for the risk ratio that cannot be justified from current data. `tests/test_sequential_design.py` checks by simulation that the boundaries spend 0.025.
+- No stop for efficacy before 200 S1 pull requests from 30 repositories.
+- Final decision at 20 verified defaults or on 30 April 2027, whichever comes first. With fewer than 10 verified defaults on that date the result is insufficient. With 10 or more, the boundary of the last completed look applies.
 
 **Decision rule.**
 
 1. Show the provisional grade by default from 10 only if, in S1, the lower bound of M1 is above 0.
 2. If rule 1 fails in S1 but holds in S2, propose 20 instead of 10.
-3. Switch escalation on by default only if rule 1 or 2 holds, the lower bound of M2 is above 1, and M3 is at most 30%.
-4. If neither 1 nor 2 holds, or the sample is inconclusive, the tier stays off and the null result is published.
-5. Under no outcome does this test change `MIN_RATED`, lighten any review below 30 or change BLOCK. M4 is input for any later proposal to lighten review, which needs its own pull request, human adjudication and two consenting pilots ([ELIGIBILITY_RESEARCH.md](../benchmarks/aidev/ELIGIBILITY_RESEARCH.md#next-stage-validation-protocol-proposed-freeze-before-collecting-labels)).
+3. Switch escalation on by default only if rule 1 or 2 holds, E2 ends "clearly better", and pull requests graded BB or worse are at most 30% of S1 (M3).
+4. If E2 ends "clearly worse" or "insufficient", escalation stays off. If neither rule 1 nor rule 2 holds, or E1 lacks its minimum sample, the tier stays off. Every result, including a null one, is published.
+5. If the evidence is insufficient at the date cap, the 30-pull-request rule stays unchanged. Under no outcome does this test change `MIN_RATED`, lighten any review below 30 or change BLOCK. Lightening review needs its own pull request, human adjudication and two consenting pilots ([ELIGIBILITY_RESEARCH.md](../benchmarks/aidev/ELIGIBILITY_RESEARCH.md#next-stage-validation-protocol-proposed-freeze-before-collecting-labels)).
 
-The 30% workload cap and the minimum sample are proposals; the maintainer approves or changes them by merging this pull request, before any data is read.
+Also reported, not decisive: M4, the fail rate of provisional AAA/AA in S1 next to rated AAA/AA in S3.
 
 **Owners.** Analysis: Claude (development agent). Thresholds, freeze and the decision to switch on: the maintainer. Results enter the repository as aggregate tables only.
 
@@ -113,6 +120,6 @@ The 30% workload cap and the minimum sample are proposals; the maintainer approv
 | Decision | Owner | When |
 |---|---|---|
 | Accept the design and freeze the hypothesis by merging | Maintainer | before the January test starts (Faz 2 of the pilot plan, from 13 January 2027) |
-| Approve the 30% escalation cap and the minimum sample, or change them | Maintainer | same merge |
-| Switch the tier on by default, at 10, 20, or not at all | Maintainer | after the test, by the decision rule above |
+| Approve the 30% escalation cap, the sample floor, the data sources and the sequential boundaries, or change them | Maintainer | same merge |
+| Switch the tier on by default, at 10, 20, or not at all | Maintainer | after E1, and after E2 ends or on 30 April 2027, by the decision rule above |
 | Action inputs and weekly report line | Claude, in a separate pull request | only if the tier is switched on |
