@@ -23,6 +23,8 @@ A channel with fewer than 30 closed pull requests is not rated (NR).
 
 **Why 30?** This is a conservative starting governance threshold, not a mathematically necessary sample size or an empirically validated cutoff. The posterior exists from the first observation; uncertainty contracts continuously, depends on the observed events, and does not suddenly disappear at 30. With zero observed failures, the current engine's 95% upper bound is about 77.1% after one PR, 30.6% after five, 17.1% after ten and 6.2% after thirty. Pilot evidence should be used to review this policy separately from the statistical model.
 
+**What happened to 30 since.** It was set on 6 December 2026 as a starting value without data behind it. The AIDev sensitivity study of 19 December ([#39](https://github.com/reichani/kefil/pull/39)) neither supports nor refutes it: on random partitions most of the predictive gain arrives by 10 pull requests, the estimate beats a no-channel-data baseline only from about 3, and a random-partition design cannot show a break at any number. The floor stays at 30. A provisional grade from 10, which can only make review stricter and is off by default, is proposed in [PROVISIONAL-TIER.md](PROVISIONAL-TIER.md) and will be switched on only if a pre-registered, time-ordered test supports it. The full history, with sources: [decisions/0001-rating-eligibility.md](decisions/0001-rating-eligibility.md).
+
 ### Advisory progress (not a rating)
 
 The CLI, weekly report and PR comment also show a provisional PD fail signal over attributable closed PRs, including the hold-back period, using the same Jeffreys calculation. A zero-observation channel shows no estimate. Recent merges have had less time to reveal escapes: this signal is not a performance guarantee, a rating, or an input to `evaluate_pr`. The PR being reviewed is excluded from its own history. The mature counts, data-sufficiency gates, R4 and vulnerability blocks, and review decisions are unchanged.
@@ -82,7 +84,7 @@ Paths are compared in lower case after resolving `./`, `..`, repeated slashes an
 Decisions are applied in this order. Kefil never recommends merging without a human.
 
 1. **BLOCK** if the pull request adds a dependency with a known vulnerability of CVSS 9.0 or higher, or if an agent changes an R4 path. The rating is still reported but does not decide.
-2. **HUMAN_REVIEW_REQUIRED** if the channel is not rated (fewer than 30 closed pull requests, or a data sufficiency check failed). No rating is given.
+2. **HUMAN_REVIEW_REQUIRED** if the channel is not rated (fewer than 30 closed pull requests, or a data sufficiency check failed). No rating is given. A provisional grade, when switched on, does not change this decision except to raise it to STRICT_HUMAN_GATE ([PROVISIONAL-TIER.md](PROVISIONAL-TIER.md)).
 3. Otherwise by rating: AAA and AA → **LIGHT_REVIEW**; A and BBB → **STANDARD_REVIEW**; BB, B, C and D → **STRICT_HUMAN_GATE**.
 
 The bands and decisions are starting values. They are meant to be reviewed after four weeks of advisory use, in which Kefil comments but does not fail checks.
