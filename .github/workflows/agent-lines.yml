@@ -1,7 +1,9 @@
-# Warns, never fails, when a pull request's Agent or Cause line will not be
-# counted as intended (docs/AGENT-MAP.md, Checking pull requests). It reads the
-# pull request from the event payload and the agent map from this checkout, so
-# it needs no token and makes no API call.
+# Checks that a pull request's Agent and Cause lines will be counted as intended
+# (docs/AGENT-MAP.md, Checking pull requests). In this repository a missing Agent
+# line, or one left as the template's placeholder, fails the check
+# (--require-agent); every other finding only warns. It reads the pull request
+# from the event payload and the agent map from this checkout, so it needs no
+# token and makes no API call.
 name: agent-lines
 
 on:
@@ -25,4 +27,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the Agent and Cause lines
-        run: python3 src/kefil_cli.py check --event "$GITHUB_EVENT_PATH" --map .github/kefil-map.json
+        run: python3 src/kefil_cli.py check --event "$GITHUB_EVENT_PATH" --map .github/kefil-map.json --require-agent

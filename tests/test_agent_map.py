@@ -106,7 +106,8 @@ class TestAliases(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             m = amap.load_map_text(f.read(), amap.MAP_PATH)
         self.assertEqual(m.canonical("claude"), "claude-gelistirme")
-        self.assertEqual(m.agents(), ["claude-gelistirme"])
+        self.assertEqual(m.agents(), ["claude-gelistirme", "gemini"])
+        self.assertEqual(m.resolve("gemini/x", None), ("gemini", "prefix"))
 
 
 class TestLineCheck(unittest.TestCase):
@@ -128,6 +129,23 @@ class TestLineCheck(unittest.TestCase):
         self.assertIn("counts it as `dev` (prefix)", found[0][1])
         self.assertEqual(self.levels(pr(2, 1, "feature/x")), ["warning"])
         self.assertEqual(self.levels(pr(3, 1, "x", body="Agent: <name>")), ["warning"])
+
+    def test_required_agent_line_is_an_error(self):
+        found = amap.check_lines(pr(1, 1, "feature/x", body="Agent: <name>\nCause: <#number>"), self.M,
+                                 require_agent=True)
+        self.assertEqual([lv for lv, _ in found], ["error"])
+        self.assertIn("still the template's placeholder", found[0][1])
+        found = amap.check_lines(pr(2, 1, "claude/x"), self.M, require_agent=True)
+        self.assertEqual([lv for lv, _ in found], ["error"])
+        self.assertIn("No `Agent:` line", found[0][1])
+        # A declared agent or person, a bot and work outside agents still pass; other findings stay warnings.
+        for p in (pr(3, 1, "x", body="Agent: dev"), pr(4, 1, "x", body="Agent: none"),
+                  pr(5, 1, "dependabot/x", bot="dependabot[bot]")):
+            self.assertEqual(amap.check_lines(p, self.M, require_agent=True), [])
+        self.assertEqual([lv for lv, _ in amap.check_lines(pr(6, 1, "x", body="Agent: helper"), self.M,
+                                                           require_agent=True)], ["warning"])
+        self.assertEqual(amap.check_lines(pr(7, 1, "release/x"), amap.parse_map({"not_agents": ["release/"]}),
+                                          require_agent=True), [])
 
     def test_unknown_name_warns_and_alias_is_a_notice(self):
         found = amap.check_lines(pr(1, 1, "x", body="Agent: claude-dev"), self.M)
@@ -281,6 +299,25 @@ class TestCommandLine(unittest.TestCase):
             self.assertIn("::warning title=Kefil agent map::", out)
             code, _ = self.run_cli(["check"])
             self.assertEqual(code, 2)
+
+    def test_check_fails_on_a_missing_agent_line_only_when_required(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev, mp = os.path.join(d, "event.json"), os.path.join(d, "map.json")
+            with open(mp, "w") as f:
+                json.dump({"owners": {"dev": "Founder"}}, f)
+            with open(ev, "w") as f:
+                json.dump({"pull_request": pr(7, 1, "feature/x", body="Fix.\n\nAgent: <name>")}, f)
+            code, out = self.run_cli(["check", "--event", ev, "--map", mp])
+            self.assertEqual(code, 0)
+            self.assertIn("::warning title=Kefil lines::", out)
+            code, out = self.run_cli(["check", "--event", ev, "--map", mp, "--require-agent"])
+            self.assertEqual(code, 1)
+            self.assertIn("::error title=Kefil lines::", out)
+            with open(ev, "w") as f:
+                json.dump({"pull_request": pr(8, 1, "feature/x", body="Agent: dev")}, f)
+            code, out = self.run_cli(["check", "--event", ev, "--map", mp, "--require-agent"])
+            self.assertEqual((code, "::" in out), (0, False))
 
 
 if __name__ == "__main__":

@@ -13,7 +13,8 @@
 `map` lists the agents that worked and what the agent map is missing.
 `report` writes the plain-language weekly report (docs/AGENT-MAP.md).
 `scan` finds agent work across repositories and proposes a map for each.
-`check` warns when a pull request's Agent or Cause line will not count as intended.
+`check` warns when a pull request's Agent or Cause line will not count as intended
+(with --require-agent, a missing Agent line fails the check).
 
 Set GITHUB_TOKEN for private repositories, for higher API limits and to post
 comments. Standard library only; see docs/COLLECTOR.md.
@@ -417,7 +418,8 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
 
 
 def cmd_check(args, gh_factory) -> int:
-    """Advisory: print a GitHub warning for each problem, never fail (exit 0)."""
+    """Print a GitHub annotation for each problem. Advisory (exit 0) unless
+    --require-agent is given and the Agent line is missing (exit 1)."""
     args.process.start("check")
     if args.event:
         with open(args.event, encoding="utf-8") as f:
@@ -446,15 +448,16 @@ def cmd_check(args, gh_factory) -> int:
         print(f"::warning title=Kefil agent map::{e}")
         agent_map = amap.AgentMap()
     findings = amap.check_lines(pr, agent_map, _keys(args.agent_keys, DEFAULT_AGENT_KEYS),
-                                _keys(args.cause_keys, DEFAULT_CAUSE_KEYS))
+                                _keys(args.cause_keys, DEFAULT_CAUSE_KEYS), require_agent=args.require_agent)
     for level, text in findings:
         print(f"::{level} title=Kefil lines::{text}")
     if not findings:
         print(f"Kefil lines: pull request #{pr.get('number')} will be counted as intended.")
     lines = [f"- {level}: {text}" for level, text in findings] or ["No problems found."]
     _write_summary("\n".join(["### Kefil lines", ""] + lines))
+    failed = any(level == "error" for level, _ in findings)
     args.process.end("check", "warning" if findings else "done")
-    return 0
+    return 1 if failed else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -509,6 +512,8 @@ def build_parser() -> argparse.ArgumentParser:
     ck.add_argument("--map", help=f"agent map JSON file; a missing file means no map (default: {amap.MAP_PATH} "
                                   f"on the default branch when --repo is given)")
     ck.add_argument("--no-map", action="store_true")
+    ck.add_argument("--require-agent", action="store_true",
+                    help="fail (exit 1) when the Agent line is missing or left as the template's placeholder")
     ck.add_argument("--agent-keys", default=",".join(DEFAULT_AGENT_KEYS))
     ck.add_argument("--cause-keys", default=",".join(DEFAULT_CAUSE_KEYS))
     ck.add_argument("--quiet-progress", action="store_true")

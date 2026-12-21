@@ -1,11 +1,12 @@
 {
-  "$comment": "Kefil's own agent map (docs/AGENT-MAP.md). The development agent writes 'Agent: claude-gelistirme'; older pull requests that wrote 'Agent: claude' count as the same agent through aliases.",
+  "$comment": "Kefil's own agent map (docs/AGENT-MAP.md). The development agent writes 'Agent: claude-gelistirme'; older pull requests that wrote 'Agent: claude' count as the same agent through aliases. Work drafted with Gemini writes 'Agent: gemini' and is measured as its own agent.",
   "version": 1,
   "aliases": {
     "claude": "claude-gelistirme"
   },
   "branch_prefixes": {
-    "claude/": "claude-gelistirme"
+    "claude/": "claude-gelistirme",
+    "gemini/": "gemini"
   },
   "default_owner": "Maintainer"
 }
