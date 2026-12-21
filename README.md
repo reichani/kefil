@@ -177,6 +177,10 @@ The exact counting rules are in [docs/COLLECTOR.md](docs/COLLECTOR.md).
 
 To try it on your own agents with help, or if you have no one technical to set it up, open an issue with the [Try Kefil](https://github.com/reichani/kefil/issues/new?template=try-kefil.md) template or message the maintainer on [LinkedIn](https://www.linkedin.com/in/reichanimpram). You do not need to share code or pull-request contents to start a conversation.
 
+## Agent incident register
+
+[docs/INCIDENTS.md](docs/INCIDENTS.md) ([Türkçe](docs/INCIDENTS.tr.md)) records publicly reported agent incidents and maps each one to the Kefil controls that would or would not have seen it, like the external loss-event data banks use in operational risk. It is a research register of desk reviews, not evidence of tested coverage.
+
 ## Data boundary
 
 Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain.
