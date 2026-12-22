@@ -2,7 +2,7 @@
 
 English: [LEARNING-LOOP.md](LEARNING-LOOP.md)
 
-**Durum: önerilen tasarım, 22 Aralık 2026 (takip dışı iş bölümü aynı gün eklendi). Buradaki hiçbir şey Kefil'in hesapladığını değiştirmez.** Motor, toplayıcı, 30 PR alt sınırı, derece aralıkları ve yayımlanmış her sayı olduğu gibi kalır ([RISK-ENGINE.md](RISK-ENGINE.md)). Kod eklenmez. Kefil'in davranışını değiştirecek her parça, [Aksiyonlar](#aksiyonlar-ve-sahipleri) bölümünde sayıldığı gibi kendi PR'ını gerektirir. Döngünün başlatılıp başlatılmayacağına bakımcı karar verir.
+**Durum: önerilen tasarım, 22 Aralık 2026 (takip dışı iş ve PR dışı iş birimleri bölümleri aynı gün eklendi). Buradaki hiçbir şey Kefil'in hesapladığını değiştirmez.** Motor, toplayıcı, 30 PR alt sınırı, derece aralıkları ve yayımlanmış her sayı olduğu gibi kalır ([RISK-ENGINE.md](RISK-ENGINE.md)). Kod eklenmez. Kefil'in davranışını değiştirecek her parça, [Aksiyonlar](#aksiyonlar-ve-sahipleri) bölümünde sayıldığı gibi kendi PR'ını gerektirir. Döngünün başlatılıp başlatılmayacağına bakımcı karar verir.
 
 ## Neden
 
@@ -99,7 +99,7 @@ Her ders için, gözden geçirme tarihinde:
 
 ## Kefil'in göremediği ajan işi
 
-Bir döngü yalnız kaydedilen hatalardan öğrenebilir ve bir derece ancak arkasındaki iş kadar eksiksizdir. Bazı ajan işleri hiçbir zaman birim olmaz; ne atanmış ne atanmamış sayılır, yalnızca yoktur. Kredi riskindeki bilanço dışı riske benzer: risk taşır ama derecede görünmez. İki parçası var ve yalnız ilki ölçülebilir.
+Bir döngü yalnız kaydedilen hatalardan öğrenebilir ve bir derece ancak arkasındaki iş kadar eksiksizdir. Bazı ajan işleri hiçbir zaman birim olmaz; ne atanmış ne atanmamış sayılır, yalnızca yoktur. Kredi riskindeki bilanço dışı riske benzer: risk taşır ama derecede görünmez. İki parçası var ve bugün yalnız ilki ölçülebilir; 3. parça ikincinin bir kısmının nasıl ölçülebileceğini öneriyor.
 
 ### 1. Varsayılan dala PR olmadan gelen commit'ler
 
@@ -122,7 +122,40 @@ E-posta gönderen, API çağıran, veri tabanını değiştiren, bulut ayarları
 İki öneri, ölçüyormuş gibi yapmadan sınırı dürüst tutar:
 
 - **Ajan haritasında beyan edilen alan.** Ajanın harita kaydı nerede çalıştığını söyleyebilir: `repository`, `outside` ya da ikisi. Haftalık rapor `outside` alanı olan her ajan için, derecesinin yanında, işinin bir kısmının ölçülmediğini açıkça yazar. Bu AGENT-MAP.md'yi ve harita şemasını değiştirir, kendi PR'ını gerektirir.
-- **Dışarıdaki kusurlar dereceye değil öğrenme döngüsüne girer.** Bir kişi dış işten gelen bir kusuru iç kayıp olayı olarak kaydedebilir, kök nedenini kodlayıp 2. ve 3. adımlardaki gibi ders yazabilir. PD'ye hiçbir zaman eklenmez, çünkü o işin sorunsuz giden kısmı için karşılaştırılabilir bir sayım yoktur.
+- **Dışarıdaki kusurlar dereceye değil öğrenme döngüsüne girer.** Bir kişi dış işten gelen bir kusuru iç kayıp olayı olarak kaydedebilir, kök nedenini kodlayıp 2. ve 3. adımlardaki gibi ders yazabilir. PD'ye hiçbir zaman eklenmez, çünkü o işin sorunsuz giden kısmı için karşılaştırılabilir bir sayım yoktur. Aşağıdaki 3. parça, bu işin bir kısmı için o sayımın nasıl kurulabileceğini öneriyor.
+
+### 3. PR dışı iş birimleri (öneri)
+
+Bu parça, PR açmadan çalışan şirket içi ajanlar (müşteri destek, satış operasyonu, finans arka ofisi) için bir hipotezdir. 2. parçadaki sınırı yalnız iz bırakan iş için daraltır; iz bırakmayan iş kapsam dışında kalır.
+
+**Birim.** Ajanın kendi dışındaki bir şeyi değiştirdiği her adım bir birimdir: gönderilen e-posta, değişen kayıt, kapanan talep, verilen onay. Yalnız okuyan adım birim değildir.
+
+**Defter.** Her birim dört alanla bir işlem defterine yazılır: hangi ajan, kimin sorumluluğunda ([AGENT-MAP.md](AGENT-MAP.md)'deki `owners` alanındaki kefili), ne zaman ve adım geri alınabilir mi. Birimin bir kimliği de olur; sonraki bir birim düzelttiği birimi adıyla gösterebilir. Bu, bu ortamdaki `Neden: #123` satırıdır.
+
+**Aynı iki ölçü, taşınmış hâliyle.**
+
+| Bugün PR'lar ([RISK-ENGINE.md](RISK-ENGINE.md#channel-layer)) | PR dışı birimler |
+|---|---|
+| Kapanan PR | Ajanın önerdiği ya da yaptığı birim |
+| Yakalanan: birleşmeden kapanan | Bir kişi ajanın önerisini etkili olmadan önce reddetti ya da değiştirdi. Yalnız süreçte onay adımı varsa ölçülebilir |
+| Birleşen | Birim etkili oldu |
+| Kaçan: sonraki bir düzeltme onu adıyla gösteriyor | Birim sonradan düzeltildi: kayıt geri alındı, talep yeniden açıldı, düzeltme e-postası gönderildi; pencere içinde asıl birime bağlandı |
+| Ciddiyet için R1-R4 yol sınıfları | Geri alınabilirlik ve muhataptan gelen bir ciddiyet sınıfı (örneğin geri alınabilen bir iç kayıt, müşteriye gitmiş bir e-postadan düşük). Henüz tasarlanmadı |
+
+Sayılar motorun Jeffreys yöntemiyle kendi kanal türünü oluşturur. Bir ajanın PR sayılarına hiçbir zaman eklenmez, çünkü birimlerin büyüklüğü ve kusurların ortaya çıkış biçimi farklıdır. 30 alt sınırının ve veri yeterliliği eşiklerinin buraya taşınıp taşınmayacağı açık bir sorudur.
+
+**Kaynaklar.** Ajan çerçevesinin araç çağrısı kayıtları (yazan her çağrı) ve talep ya da CRM sisteminin değişiklik geçmişi veya denetim izi. Çıkarım kurumun içinde çalışır. [DATA-BOUNDARY.md](DATA-BOUNDARY.md) aynen geçerlidir: deftere ve kurumun dışına yalnız sayılar, ajanın adı ve tarihler girer; içerik, müşteri verisi ve kişi adı girmez.
+
+**Zor kısım bağlantı.** PR'da `Neden:` satırını ajan yazar. İç sistemlerde düzeltmeyi çoğu zaman bir insan yapar ve kimse onu asıl adıma bağlamaz. #49'daki doğrulama kurallarının mantığıyla iki tür bağlantı mümkün:
+
+- *Aynı nesne üzerinde, otomatik*: aynı talebin yeniden açılması, aynı kaydın denetim izinde geri alınması, aynı e-posta dizisinde gönderilen düzeltme. V1 geri alması gibi bunları sistem kaydeder, kişi değil.
+- *Başka nesne üzerinde, beyanla*: farklı bir nesnede yapılan düzeltme, bir kişinin doldurduğu "düzeltir" alanını gerektirir. Bu alan yoksa düzeltme sayılamaz, bugün bağlanmamış bir düzeltmenin sayılamadığı gibi.
+
+Bağlantı kapsaması kontrolü, neden bağlantısı kontrolünün rolünü üstlenir: düzelttiği birimi gösteren düzeltmelerin payı; başlangıç eşiği hipotez olarak yine %50.
+
+**Neyi görür, neyi görmez.** Gönderdiği e-postaları sık sık düzeltme izleyen ya da kapattığı talepleri sık sık yeniden açılan bir ajanı görür. INC-0001'i görmez: oradaki kayma düzeltilen iş değil, daha az atanmış iş üretti ve güvenlik önlemi bir ajanın birimiyle değil bir kişinin yapılandırmasıyla atlandı.
+
+**İlk adım: tek pilot.** Onay adımı olan (yakalananların sayılabilmesi için) ve değişiklik geçmişi tutan bir sistemde çalışan tek bir iç ajan, 90 gün. Pilotun önce ölçtüğü ajanın derecesi değil, defterin eksiksiz olup olmadığıdır: araç kaydındaki yazma adımlarından deftere ulaşanların payı ve düzeltmelerin bağlantı kapsaması. Derece ancak ikisi de yeterliyse anlamlı olur.
 
 ## Açık sorular
 
@@ -134,6 +167,8 @@ E-posta gönderen, API çağıran, veri tabanını değiştiren, bulut ayarları
 6. Ajanın modeli ya da sürümü değişince aynı kanal mı sayılır? Model değişikliği bütün kodları birden oynatabilir ve 4. adımı karıştırır.
 7. PR kapsaması için %95 doğru başlangıç eşiği mi, commit sayısıyla mı yoksa değişen satırla mı ölçülmeli?
 8. Her pilotta varsayılan dal dışında hangi dallar tek başına yayına çıkıyor ve kapsama onlarda da denetlenmeli mi?
+9. PR dışı birimler için hangi düzeltme penceresi (PR'lardaki gibi 30 gün mü, e-posta ve talepler için daha kısa mı) ve 30 alt sınırı ile veri yeterliliği eşikleri buraya taşınır mı?
+10. İlk pilot hangi iç süreç olur (onay adımı ve değişiklik geçmişi olan) ve o kurumda ajanın sahibi kim?
 
 ## Aksiyonlar ve sahipleri
 
@@ -149,6 +184,9 @@ E-posta gönderen, API çağıran, veri tabanını değiştiren, bulut ayarları
 | PR kapsamasını veri yeterliliği kontrolü yapmak ve rapora "varsayılan dal korunuyor" satırını eklemek | Claude ayrı PR'da testleriyle taslak yazar, COLLECTOR.md, RISK-ENGINE.md ve DATA-BOUNDARY.md aynı değişiklikte; bakımcı eşiği onaylar ve birleştirir | bu not kabul edildikten sonra; ilk dış pilottan önce |
 | Ölçümden önce her pilotun planını, varsayılan dal korumasını ve yayına çıkan dallarını okumak | Pilotun sorumlu kişisi, Claude'un kontrol listesiyle | pilot başlangıcında |
 | Ajan haritasında beyan edilen alan (`repository` / `outside`) | Bakımcı karar verir; Claude şema değişikliğini taslak yazar | bir sonraki ajan haritası değişikliğinde |
+| PR dışı birimler için ilk iç pilotu seçmek (tek ajan, onay adımı olan tek süreç) | Bakımcı, pilot kurumun süreç sahibiyle | ilk repo pilotlarından sonra |
+| Defter şeması (dört alan, kimlik, "düzeltir" bağlantısı) ile araç kayıtları ve değişiklik geçmişi için çıkarım tanımı, veri sınırı kurallarıyla | Claude ayrı PR'da taslak yazar; bakımcı birleştirir | o pilot başlamadan önce |
+| Pilota, ajanın araç kaydını ve sistemin değişiklik geçmişini kurum içinde okuma erişimi vermek | Pilot kurumun süreç sahibi (ajanın kefili) | pilot başlangıcında |
 
 ## Bu repodaki kaynaklar
 

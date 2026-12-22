@@ -2,7 +2,7 @@
 
 Türkçe: [LEARNING-LOOP.tr.md](LEARNING-LOOP.tr.md)
 
-**Status: proposed design, 22 December 2026 (section on untracked work added the same day). Nothing here changes what Kefil computes.** The engine, the collector, the 30-PR floor, the rating bands and every published number stay as they are ([RISK-ENGINE.md](RISK-ENGINE.md)). No code is added. Each part that would change Kefil's behaviour needs its own pull request, as listed under [Actions](#actions-and-owners). Whether the loop is started at all is the maintainer's decision.
+**Status: proposed design, 22 December 2026 (sections on untracked work and on work units outside pull requests added the same day). Nothing here changes what Kefil computes.** The engine, the collector, the 30-PR floor, the rating bands and every published number stay as they are ([RISK-ENGINE.md](RISK-ENGINE.md)). No code is added. Each part that would change Kefil's behaviour needs its own pull request, as listed under [Actions](#actions-and-owners). Whether the loop is started at all is the maintainer's decision.
 
 ## Why
 
@@ -99,7 +99,7 @@ The provisional-tier test of [#52](https://github.com/reichani/kefil/pull/52) is
 
 ## Agent work Kefil cannot see
 
-A loop can only learn from defects that are recorded, and a rating is only as complete as the work behind it. Some agent work never becomes a unit, so it is neither attributed nor unattributed: it is missing. This is like off-balance-sheet exposure in credit risk: it carries risk but does not show in the rating. It has two parts, and only the first can be measured.
+A loop can only learn from defects that are recorded, and a rating is only as complete as the work behind it. Some agent work never becomes a unit, so it is neither attributed nor unattributed: it is missing. This is like off-balance-sheet exposure in credit risk: it carries risk but does not show in the rating. It has two parts, and only the first can be measured today; part 3 proposes how some of the second could be.
 
 ### 1. Commits that reach the default branch without a pull request
 
@@ -122,7 +122,40 @@ Agents that send e-mail, call APIs, change databases, edit cloud settings or cha
 Two proposals keep the boundary honest without pretending to measure it:
 
 - **Declared surface in the agent map.** An agent's map entry could state where it acts: `repository`, `outside`, or both. The weekly report would then say plainly, for every agent with an `outside` surface, that part of its work is not measured, next to its rating. This changes AGENT-MAP.md and the map schema, so it needs its own pull request.
-- **Outside defects enter the learning loop, not the rating.** A person can record a defect from outside work as an internal loss event, code its root cause and write a lesson, exactly as in steps 2 and 3. It is never added to PD, because nothing comparable is counted for the work that went well.
+- **Outside defects enter the learning loop, not the rating.** A person can record a defect from outside work as an internal loss event, code its root cause and write a lesson, exactly as in steps 2 and 3. It is never added to PD, because nothing comparable is counted for the work that went well. Part 3 below proposes how that comparable count could be built for some of this work.
+
+### 3. Work units outside pull requests (proposal)
+
+This part is a hypothesis for internal agents that work without opening pull requests (support, sales operations, finance back office). It narrows the boundary of part 2 only for work that leaves a log; work that leaves none stays out of scope.
+
+**The unit.** Every step by which an agent changes something outside itself is one unit: an e-mail sent, a record changed, a ticket closed, an approval given. A step that only reads is not a unit.
+
+**The ledger.** Each unit is written to a transaction ledger with four fields: which agent, who answers for it (its kefil, as in `owners` of [AGENT-MAP.md](AGENT-MAP.md)), when, and whether the step can be reversed. A unit also carries an id, and a later unit can name the one it corrects, which is the `Cause: #123` line of this setting.
+
+**The same two measures, carried over.**
+
+| Pull requests today ([RISK-ENGINE.md](RISK-ENGINE.md#channel-layer)) | Units outside pull requests |
+|---|---|
+| Closed pull request | A unit the agent proposed or took |
+| Caught: closed without merge | A person rejected or changed the agent's proposal before it took effect. Only measurable where the process has an approval step |
+| Merged | The unit took effect |
+| Escaped: a later fix names it | The unit was corrected later: the record rolled back, the ticket reopened, a correction e-mail sent, linked to the original unit within the window |
+| R1 to R4 path classes for severity | A severity class from reversibility and audience (for example, an internal record that can be rolled back is lower than an e-mail already sent to a customer). Not designed yet |
+
+The counts would form their own channel type, with the engine's Jeffreys method. They are never added to an agent's pull-request counts, because the units differ in size and in how defects surface. Whether the 30 floor and the data-sufficiency thresholds carry over is an open question.
+
+**Sources.** The tool-call logs of the agent framework (each call that writes), and the change history or audit trail of the ticketing or CRM system. The extraction runs inside the organization. [DATA-BOUNDARY.md](DATA-BOUNDARY.md) applies unchanged: only counts, the agent's name and dates enter the ledger and leave the organization; no content, no customer data, no names of people.
+
+**The hard part is the link.** On a pull request the agent writes the `Cause:` line. In internal systems a person usually makes the correction and nobody links it to the original step. Two kinds of link are possible, in the spirit of the verified rules of #49:
+
+- *Same-object links, automatic*: the same ticket reopened, the same record rolled back in its audit trail, a correction sent in the same e-mail thread. Like a V1 revert, the system records them, not a person.
+- *Cross-object links, declared*: a correction made on a different object needs a "corrects" field that a person fills in. Without it the correction cannot be counted, as an unlinked fix is not today.
+
+A link-coverage check would play the role of the cause-link check: the share of corrections that name the unit they correct, with the same 50% starting threshold as a hypothesis.
+
+**What it would and would not see.** It would see an agent whose sent e-mails are often followed by corrections, or whose closed tickets are often reopened. It would not see INC-0001: the drift there produced less of the assigned work, not corrected work, and the safeguard was bypassed by a person's configuration, not by an agent's unit.
+
+**First step: one pilot.** One internal agent, in a process that has an approval step (so that caught can be counted) and a system with a change history, for 90 days. What the pilot measures first is not the agent's rating but whether the ledger is complete: the share of writes in the tool log that reach the ledger, and the link coverage of corrections. Only if both are adequate does a rating make sense.
 
 ## Open questions
 
@@ -134,6 +167,8 @@ Two proposals keep the boundary honest without pretending to measure it:
 6. When an agent's model or version changes, is it the same channel? A model change can move every code at once and confound step 4.
 7. Is 95% the right starting threshold for pull-request coverage, and should it be by count of commits or by lines changed?
 8. Which branches besides the default branch ship on their own in each pilot, and should coverage be checked on them too?
+9. For units outside pull requests: which correction window (30 days, as for pull requests, or shorter for e-mail and tickets), and do the 30 floor and the data-sufficiency thresholds carry over?
+10. Which internal process is the first pilot, with an approval step and a change history, and who in that organization owns the agent?
 
 ## Actions and owners
 
@@ -149,6 +184,9 @@ Two proposals keep the boundary honest without pretending to measure it:
 | Pull-request coverage as a data-sufficiency check, plus the "default branch protected" line in the report | Claude drafts in a separate pull request with tests, COLLECTOR.md, RISK-ENGINE.md and DATA-BOUNDARY.md in the same change; maintainer approves the threshold and merges | after this note is accepted; before the first external pilot |
 | Read each pilot's plan, default-branch protection and shipping branches before measuring | Pilot's responsible person, with Claude's checklist | at pilot onboarding |
 | Declared surface (`repository` / `outside`) in the agent map | Maintainer decides; Claude drafts the schema change | with the next agent-map change |
+| Choose the first internal pilot for units outside pull requests (one agent, one process with an approval step) | Maintainer, with the pilot organization's process owner | after the first repository pilots |
+| Ledger schema (four fields, id, "corrects" link) and extraction spec for tool logs and change histories, with the data-boundary rules | Claude drafts in a separate pull request; maintainer merges | before that pilot starts |
+| Give the pilot read access to the agent's tool log and the system's change history inside the organization | Pilot organization's process owner (the agent's kefil) | at pilot start |
 
 ## Sources in this repository
 
