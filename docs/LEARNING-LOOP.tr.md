@@ -2,7 +2,7 @@
 
 English: [LEARNING-LOOP.md](LEARNING-LOOP.md)
 
-**Durum: önerilen tasarım, 22 Aralık 2026. Buradaki hiçbir şey Kefil'in hesapladığını değiştirmez.** Motor, toplayıcı, 30 PR alt sınırı, derece aralıkları ve yayımlanmış her sayı olduğu gibi kalır ([RISK-ENGINE.md](RISK-ENGINE.md)). Kod eklenmez. Kefil'in davranışını değiştirecek her parça, [Aksiyonlar](#aksiyonlar-ve-sahipleri) bölümünde sayıldığı gibi kendi PR'ını gerektirir. Döngünün başlatılıp başlatılmayacağına bakımcı karar verir.
+**Durum: önerilen tasarım, 22 Aralık 2026 (takip dışı iş bölümü aynı gün eklendi). Buradaki hiçbir şey Kefil'in hesapladığını değiştirmez.** Motor, toplayıcı, 30 PR alt sınırı, derece aralıkları ve yayımlanmış her sayı olduğu gibi kalır ([RISK-ENGINE.md](RISK-ENGINE.md)). Kod eklenmez. Kefil'in davranışını değiştirecek her parça, [Aksiyonlar](#aksiyonlar-ve-sahipleri) bölümünde sayıldığı gibi kendi PR'ını gerektirir. Döngünün başlatılıp başlatılmayacağına bakımcı karar verir.
 
 ## Neden
 
@@ -97,6 +97,33 @@ Her ders için, gözden geçirme tarihinde:
 - **Döngü yalnız test kohortunun dışındaki kanallarda başlar**: bakımcının E2 veri katmanları arasında sayılmayan kendi repoları (#52 onları yalnız bütün doğrulama kurallarının uygulanabildiği yer olarak anıyor). Her dersin tarihi, etkisi ölçülmeden önce kayda yazılır; bu repolardan biri ileride havuza katılırsa ders sonrası birimleri ayırt edilip ayrı raporlanabilir.
 - **Test içinde AIDev vakalarına kök neden kodlaması yapılmaz.** E2 olaylarını onaylayan etiketçi geçici dereceyi görmemeli; aynı vakaların kök neden kodlaması testten sonra ya da başka biri tarafından yapılır, böylece onaylayan kişinin dikkati tek soruda kalır.
 
+## Kefil'in göremediği ajan işi
+
+Bir döngü yalnız kaydedilen hatalardan öğrenebilir ve bir derece ancak arkasındaki iş kadar eksiksizdir. Bazı ajan işleri hiçbir zaman birim olmaz; ne atanmış ne atanmamış sayılır, yalnızca yoktur. Kredi riskindeki bilanço dışı riske benzer: risk taşır ama derecede görünmez. İki parçası var ve yalnız ilki ölçülebilir.
+
+### 1. Varsayılan dala PR olmadan gelen commit'ler
+
+Bugün [veri yeterliliği](RISK-ENGINE.md#data-sufficiency) içindeki atama kontrolü, yazarı bilinen ya da bilinmeyen kapanmış PR'ları sayar ([COLLECTOR.md](COLLECTOR.md), [AGENT-MAP.md](AGENT-MAP.md#attribution-order)). Varsayılan dala doğrudan itilen bir commit PR değildir, bu yüzden iki sayıda da yer almaz; taşıdığı bir kusur sonradan kimseye bağlanmadan düzeltilebilir.
+
+**Önerilen ölçü: PR kapsaması.** Ölçülen pencerede varsayılan daldaki ilk ebeveyn (first-parent) commit'lerden GitHub'ın birleşmiş bir PR'a bağladıklarının payı (`GET /repos/{owner}/{repo}/commits/{sha}/pulls`). Reponun ilk commit'i dışarıda bırakılır, çünkü ondan önce PR olamaz. Bir PR'ın merge, squash ya da rebase ile birleşmesi ona bağlı bir ilk ebeveyn commit üretir; doğrudan itme üretmez.
+
+**Önerilen kural (hipotez).** Kapsama diğer veri yeterliliği ölçüleri gibi denetlenir: %95 başlangıç eşiğinin altında repodaki hiçbir kanal derecelendirilmez, rapor kapsanmayan commit'leri sayıları, değişen satırları ve commit'i yapanın bot hesabı olup olmadığıyla "takip dışı iş" olarak gösterir. %95 veriden türetilmiş değil, başlangıç değeridir: tek bir doğrudan itme büyük bir değişiklik taşıyabilir, bu yüzden çıta atamadaki %80'den yüksek tutuldu. İlk iki pilottan sonra diğer eşiklerle birlikte ayarlanır. Çıktıya yalnız sayılar ve bot olup olmadığı girer, toplayıcının PR yazarları için bugün yaptığı gibi ([DATA-BOUNDARY.md](DATA-BOUNDARY.md)); commit yazarının adı kişisel veridir ([#47](https://github.com/reichani/kefil/pull/47), oradaki `docs/PRIVACY.md`).
+
+**Bu repoda ölçüldü, 22 Aralık 2026 (yalnız okuma).** Varsayılan dalda 41 ilk ebeveyn commit var. 40'ı birleşmiş bir PR'a bağlı; bağlı olmayan tek commit 6 Aralık'taki ilk commit. İlk commit hariç kapsama: 40'ta 40. Nedeni reponun ayarlarında görünüyor: varsayılan dalda bir kural seti (`main-protection`, 6 Aralık 2026'dan beri etkin, son değişiklik 19 Aralık) PR ve üç test işinin geçmesini zorunlu tutuyor, zorla itmeyi ve dal silmeyi engelliyor, atlama yetkisi olan kimse yok (GitHub API'si üzerinden okundu). Bu, başka repolar hakkında bir şey söylemez.
+
+**Önce önleme, ölçüm yine gerekli.** Varsayılan dalda PR zorunlu tutan bir kural, yukarıdaki gibi, bu boşluğu kaynağında kapatır. GitHub dal korumasını açık (public) repolarda her planda sunuyor; özel repolarda hesabın planına bağlı, bu yüzden her pilotun planı ve ayarları varsayılmaz, okunur. Ölçüm yine gerekir, çünkü korumanın atlama yetkilileri olabilir, kapatılabilir ve tek başına yayına çıkan ikinci bir dalı (örneğin bir sürüm dalı) kapsamaz. Bu yüzden rapor varsayılan dalın korunup korunmadığını da gösterir (`GET /repos/{owner}/{repo}/branches/{branch}` yanıtındaki `protected` alanı, yönetici yetkisi olmadan okunur) ve kurumun yayına çıktığını söylediği diğer dalları listeler.
+
+**Bunun yakalamadığı.** Zorla itmeyle yeniden yazılan geçmiş, Kefil okumadan commit'leri siler (yukarıdaki kural seti burada bunu engelliyor). İlgisiz bir PR'ın içine sıkıştırılan iş kapsanmış görünür ama o PR'ın ajanına yazılır.
+
+### 2. Reponun dışındaki ajan işi
+
+E-posta gönderen, API çağıran, veri tabanını değiştiren, bulut ayarlarını ya da kendi çalışma zamanı yapılandırmasını değiştiren ajanlar commit bırakmaz. Kefil yalnız repo geçmişini okur; bu iş **kapsam dışıdır** ve sınır tahmin edilmez, açıkça yazılır. #54'teki [INC-0001](https://github.com/reichani/kefil/pull/54) bir örnek: güvenlik önlemi bir kişinin çalışma zamanı yapılandırmasıyla atlandı ve Kefil "hiçbir şey görmezdi".
+
+İki öneri, ölçüyormuş gibi yapmadan sınırı dürüst tutar:
+
+- **Ajan haritasında beyan edilen alan.** Ajanın harita kaydı nerede çalıştığını söyleyebilir: `repository`, `outside` ya da ikisi. Haftalık rapor `outside` alanı olan her ajan için, derecesinin yanında, işinin bir kısmının ölçülmediğini açıkça yazar. Bu AGENT-MAP.md'yi ve harita şemasını değiştirir, kendi PR'ını gerektirir.
+- **Dışarıdaki kusurlar dereceye değil öğrenme döngüsüne girer.** Bir kişi dış işten gelen bir kusuru iç kayıp olayı olarak kaydedebilir, kök nedenini kodlayıp 2. ve 3. adımlardaki gibi ders yazabilir. PD'ye hiçbir zaman eklenmez, çünkü o işin sorunsuz giden kısmı için karşılaştırılabilir bir sayım yoktur.
+
 ## Açık sorular
 
 1. Kök neden kod listesi doğru mu, her vakaya tek kod yeter mi? Deneme: etiketçi belli olunca ikinci reponun onaylı vakalarını kodlamak.
@@ -105,6 +132,8 @@ Her ders için, gözden geçirme tarihinde:
 4. Talimat dosyaları (`CLAUDE.md`, `AGENTS.md`) R4 yol listesine eklenmeli mi, ki bir ajan kendi derslerini BLOCK almadan değiştiremesin? Bu, #54'teki INC-0001'in 3. önerisiyle ilgili ve motoru değiştirir; kendi PR'ını ve golden çıktı güncellemesini gerektirir.
 5. RH kodlu bir temerrüt (bir kişinin yanlış talimatı) ajanın aleyhine sayılmalı mı? Bu, döngünün değil temerrüt tanımının (#49) değişikliğidir.
 6. Ajanın modeli ya da sürümü değişince aynı kanal mı sayılır? Model değişikliği bütün kodları birden oynatabilir ve 4. adımı karıştırır.
+7. PR kapsaması için %95 doğru başlangıç eşiği mi, commit sayısıyla mı yoksa değişen satırla mı ölçülmeli?
+8. Her pilotta varsayılan dal dışında hangi dallar tek başına yayına çıkıyor ve kapsama onlarda da denetlenmeli mi?
 
 ## Aksiyonlar ve sahipleri
 
@@ -117,6 +146,9 @@ Her ders için, gözden geçirme tarihinde:
 | 4. adım ve dört oyun sinyali için rapor satırları (motor değil, yalnız rapor) | Claude, testleriyle ayrı PR | ilk ders yazıldıktan sonra |
 | Açık soru 4'e karar (talimat dosyaları R4 olsun mu) | Bakımcı | INC-0001 önerileriyle birlikte |
 | E2 kanalına ilk ders | Bakımcı | E2 bitmeden değil (en geç 30 Nisan 2027) |
+| PR kapsamasını veri yeterliliği kontrolü yapmak ve rapora "varsayılan dal korunuyor" satırını eklemek | Claude ayrı PR'da testleriyle taslak yazar, COLLECTOR.md, RISK-ENGINE.md ve DATA-BOUNDARY.md aynı değişiklikte; bakımcı eşiği onaylar ve birleştirir | bu not kabul edildikten sonra; ilk dış pilottan önce |
+| Ölçümden önce her pilotun planını, varsayılan dal korumasını ve yayına çıkan dallarını okumak | Pilotun sorumlu kişisi, Claude'un kontrol listesiyle | pilot başlangıcında |
+| Ajan haritasında beyan edilen alan (`repository` / `outside`) | Bakımcı karar verir; Claude şema değişikliğini taslak yazar | bir sonraki ajan haritası değişikliğinde |
 
 ## Bu repodaki kaynaklar
 
@@ -128,3 +160,5 @@ Her ders için, gözden geçirme tarihinde:
 - [#50](https://github.com/reichani/kefil/pull/50): #49 etiketlerinin model denetimi (insan denetimi değil).
 - [#52](https://github.com/reichani/kefil/pull/52): geçici derece, dondurulmuş hipotez, E1/E2, veri katmanları, 21 Aralık 2026'da kararlaştırılan onay modeli, 30 Nisan 2027 sınırı.
 - [#54](https://github.com/reichani/kefil/pull/54): olay kaydı, dış kayıp olayı benzetmesi, INC-0001 önerileri.
+- [#47](https://github.com/reichani/kefil/pull/47): gizlilik notu; commit yazarları kişisel veridir.
+- GitHub API, 22 Aralık 2026'da okundu: `main` dalının ilk ebeveyn commit'leri ve bağlı PR'ları; bu reponun `main-protection` kural seti.

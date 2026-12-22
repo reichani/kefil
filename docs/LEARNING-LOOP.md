@@ -2,7 +2,7 @@
 
 Türkçe: [LEARNING-LOOP.tr.md](LEARNING-LOOP.tr.md)
 
-**Status: proposed design, 22 December 2026. Nothing here changes what Kefil computes.** The engine, the collector, the 30-PR floor, the rating bands and every published number stay as they are ([RISK-ENGINE.md](RISK-ENGINE.md)). No code is added. Each part that would change Kefil's behaviour needs its own pull request, as listed under [Actions](#actions-and-owners). Whether the loop is started at all is the maintainer's decision.
+**Status: proposed design, 22 December 2026 (section on untracked work added the same day). Nothing here changes what Kefil computes.** The engine, the collector, the 30-PR floor, the rating bands and every published number stay as they are ([RISK-ENGINE.md](RISK-ENGINE.md)). No code is added. Each part that would change Kefil's behaviour needs its own pull request, as listed under [Actions](#actions-and-owners). Whether the loop is started at all is the maintainer's decision.
 
 ## Why
 
@@ -97,6 +97,33 @@ The provisional-tier test of [#52](https://github.com/reichani/kefil/pull/52) is
 - **The loop starts only on channels outside the test cohort**: the maintainer's own repositories, which are not named among E2's data layers (#52 mentions them only as places where all verified rules can be applied). Each lesson date is recorded in the register before its effect is measured, so if one of these repositories later joins the pool, its post-lesson units can be identified and reported separately.
 - **No root-cause coding on AIDev cases inside the test.** The labeller who confirms E2 events must not see the provisional grade; root-cause coding of the same cases is done after the test, or by someone else, so that the confirming person's attention stays on one question.
 
+## Agent work Kefil cannot see
+
+A loop can only learn from defects that are recorded, and a rating is only as complete as the work behind it. Some agent work never becomes a unit, so it is neither attributed nor unattributed: it is missing. This is like off-balance-sheet exposure in credit risk: it carries risk but does not show in the rating. It has two parts, and only the first can be measured.
+
+### 1. Commits that reach the default branch without a pull request
+
+Today the attribution check of [data sufficiency](RISK-ENGINE.md#data-sufficiency) counts closed pull requests whose author is known or unknown ([COLLECTOR.md](COLLECTOR.md), [AGENT-MAP.md](AGENT-MAP.md#attribution-order)). A commit pushed straight to the default branch is not a pull request, so it is in neither count, and a defect it carries can be fixed later without ever being linked to anyone.
+
+**Proposed measure: pull-request coverage.** Of the first-parent commits on the default branch in the measured window, the share that GitHub links to a merged pull request (`GET /repos/{owner}/{repo}/commits/{sha}/pulls`). The repository's first commit is left out, since no pull request can precede it. A merge, squash or rebase merge of a pull request is a first-parent commit linked to it; a direct push is not.
+
+**Proposed rule (hypothesis).** Coverage is checked like the other data-sufficiency measures: below a starting threshold of 95%, no channel in the repository is rated, and the report shows the uncovered commits as "untracked work" with their count, lines changed and whether the committer is a bot account. 95% is a starting value, not derived from data: one direct push can carry a large change, so the bar is set higher than the 80% of attribution. It is to be tuned with the other thresholds after the first two pilots. Only counts and the bot-or-not flag enter the output, as the collector already does for pull-request authors ([DATA-BOUNDARY.md](DATA-BOUNDARY.md)); a commit author's name is personal data ([#47](https://github.com/reichani/kefil/pull/47), `docs/PRIVACY.md` there).
+
+**Measured on this repository, 22 December 2026 (read-only).** The default branch has 41 first-parent commits. 40 are linked to a merged pull request; the one that is not is the initial commit of 6 December. Coverage excluding the initial commit: 40 of 40. The reason is visible in the repository's settings: a ruleset on the default branch (`main-protection`, active since 6 December 2026, last changed 19 December) requires a pull request and three passing test jobs, blocks force pushes and branch deletion, and has no bypass actors (read through the GitHub API). This says nothing about other repositories.
+
+**Prevention comes first, measurement still matters.** A rule that requires a pull request on the default branch, like the one above, closes this gap at the source. GitHub offers branch protection on public repositories on every plan; for private repositories it depends on the account's plan, so each pilot's plan and settings are read, not assumed. Measurement is still needed because protection can have bypass actors, can be switched off, and does not cover a second branch that ships on its own (a release branch, for example). The report would therefore also show whether the default branch is protected (the `protected` field of `GET /repos/{owner}/{repo}/branches/{branch}`, readable without admin rights) and list any other branch the organization names as shipping.
+
+**What this does not catch.** History rewritten by force push removes commits before Kefil can read them (the ruleset above blocks that here). Work squashed into an unrelated pull request is covered but attributed to that pull request's agent.
+
+### 2. Agent work outside the repository
+
+Agents that send e-mail, call APIs, change databases, edit cloud settings or change their own run-time configuration leave no commit. Kefil reads repository history only, so this work is **out of scope**, and the boundary is stated rather than estimated. [INC-0001](https://github.com/reichani/kefil/pull/54) in #54 is an example: the safeguard was bypassed by a person's run-time configuration, and Kefil "would have seen nothing".
+
+Two proposals keep the boundary honest without pretending to measure it:
+
+- **Declared surface in the agent map.** An agent's map entry could state where it acts: `repository`, `outside`, or both. The weekly report would then say plainly, for every agent with an `outside` surface, that part of its work is not measured, next to its rating. This changes AGENT-MAP.md and the map schema, so it needs its own pull request.
+- **Outside defects enter the learning loop, not the rating.** A person can record a defect from outside work as an internal loss event, code its root cause and write a lesson, exactly as in steps 2 and 3. It is never added to PD, because nothing comparable is counted for the work that went well.
+
 ## Open questions
 
 1. Is the list of root-cause codes right, and is one code per case enough? Trial: code the confirmed cases of the second repository once the labeller is named.
@@ -105,6 +132,8 @@ The provisional-tier test of [#52](https://github.com/reichani/kefil/pull/52) is
 4. Should instruction files (`CLAUDE.md`, `AGENTS.md`) be added to the R4 path list, so that an agent cannot change its own lessons without a block? This is related to proposal 3 of INC-0001 in #54 and changes the engine, so it needs its own pull request and a golden-output update.
 5. Should a default coded RH (a person's wrong instruction) count against the agent? This is a change to the definition of default (#49), not to this loop.
 6. When an agent's model or version changes, is it the same channel? A model change can move every code at once and confound step 4.
+7. Is 95% the right starting threshold for pull-request coverage, and should it be by count of commits or by lines changed?
+8. Which branches besides the default branch ship on their own in each pilot, and should coverage be checked on them too?
 
 ## Actions and owners
 
@@ -117,6 +146,9 @@ The provisional-tier test of [#52](https://github.com/reichani/kefil/pull/52) is
 | Report lines for step 4 and the four gaming signals (report only, not the engine) | Claude, separate pull request with tests | after the first lesson exists |
 | Decide open question 4 (instruction files as R4) | Maintainer | with the INC-0001 proposals |
 | First lesson on an E2 channel | Maintainer | not before E2 ends (30 April 2027 at the latest) |
+| Pull-request coverage as a data-sufficiency check, plus the "default branch protected" line in the report | Claude drafts in a separate pull request with tests, COLLECTOR.md, RISK-ENGINE.md and DATA-BOUNDARY.md in the same change; maintainer approves the threshold and merges | after this note is accepted; before the first external pilot |
+| Read each pilot's plan, default-branch protection and shipping branches before measuring | Pilot's responsible person, with Claude's checklist | at pilot onboarding |
+| Declared surface (`repository` / `outside`) in the agent map | Maintainer decides; Claude drafts the schema change | with the next agent-map change |
 
 ## Sources in this repository
 
@@ -128,3 +160,5 @@ The provisional-tier test of [#52](https://github.com/reichani/kefil/pull/52) is
 - [#50](https://github.com/reichani/kefil/pull/50): model audit of #49 labels (not a human audit).
 - [#52](https://github.com/reichani/kefil/pull/52): provisional tier, frozen hypothesis, E1/E2, data layers, confirmation model decided 21 December 2026, cap 30 April 2027.
 - [#54](https://github.com/reichani/kefil/pull/54): incident register, external loss-event analogy, INC-0001 proposals.
+- [#47](https://github.com/reichani/kefil/pull/47): privacy note; commit authors are personal data.
+- GitHub API, read 22 December 2026: first-parent commits of `main` and their linked pull requests; ruleset `main-protection` of this repository.
