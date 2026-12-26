@@ -31,6 +31,8 @@ An **escape** is a merged unit for which all of the following hold:
 
 Not escapes: follow-up features, refactoring, style changes, requirement changes made after the merge, and defects that existed before the unit unless the unit claimed to fix them.
 
+An automatic, evidence-based version of this standard for corrections that leave a trace in the repository (reverts, cause lines, traced lines, defect issues) is proposed in [VERIFIED-DEFAULT.md](VERIFIED-DEFAULT.md). It does not replace the audits below.
+
 Each confirmed escape records:
 
 - **Severity**: S1 reaches users, data or security; S2 internal only (build, tests, tooling); S3 cosmetic. All three count for the PD; severity is recorded so that rates can later be split.
