@@ -1,0 +1,878 @@
+{
+  "description": "Aggregate output of scripts/verified_default_backtest.py on two repositories of the maintainer. Counts and scores only; no titles, descriptions, diffs or pull-request numbers. Definition: docs/VERIFIED-DEFAULT.md.",
+  "repositories": [
+    {
+      "repository": "own-repo-1",
+      "as_of": "2026-12-20T18:00Z",
+      "merged_pull_requests": 40,
+      "first_merge": "2026-12-06",
+      "pull_requests_into_other_branches_left_out": 1,
+      "defect_labelled_issues": 0,
+      "line_tracing": {
+        "fix_candidates": 3,
+        "fix_commit_missing": 0,
+        "fix_commit_root": 0,
+        "fixes_without_rewritten_lines": 0,
+        "blamed_lines_with_pr": 66,
+        "blamed_lines_without_pr": 0
+      },
+      "windows": {
+        "30": {
+          "all": {
+            "window_days": 30,
+            "merged_units": 40,
+            "matured_units": 0,
+            "censored_units": 40,
+            "censored_with_early_evidence": 7,
+            "status_counts": {
+              "censored": 40
+            },
+            "rule_counts": {},
+            "agreement_with_proxy": {
+              "proxy_and_verified": 0,
+              "proxy_only": 0,
+              "verified_only": 0,
+              "neither": 0,
+              "proxy_and_probable": 0,
+              "probable_not_proxy": 0
+            },
+            "pd_escape": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 35,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            }
+          }
+        },
+        "14": {
+          "all": {
+            "window_days": 14,
+            "merged_units": 40,
+            "matured_units": 11,
+            "censored_units": 29,
+            "censored_with_early_evidence": 3,
+            "status_counts": {
+              "ambiguous": 3,
+              "censored": 29,
+              "clean": 7,
+              "probable": 1
+            },
+            "rule_counts": {
+              "A1 diffuse lines": 3,
+              "P2 lines + fix named in title or branch": 1
+            },
+            "agreement_with_proxy": {
+              "proxy_and_verified": 0,
+              "proxy_only": 0,
+              "verified_only": 0,
+              "neither": 10,
+              "proxy_and_probable": 0,
+              "probable_not_proxy": 1
+            },
+            "pd_escape": {
+              "proxy": {
+                "defaults": 0,
+                "mean": 0.0417,
+                "upper95": 0.1569
+              },
+              "verified": {
+                "defaults": 0,
+                "mean": 0.0417,
+                "upper95": 0.1569
+              },
+              "verified_or_probable": {
+                "defaults": 1,
+                "mean": 0.125,
+                "upper95": 0.305
+              }
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 35,
+              "matured": 10,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 1
+            }
+          }
+        },
+        "7": {
+          "all": {
+            "window_days": 7,
+            "merged_units": 40,
+            "matured_units": 28,
+            "censored_units": 12,
+            "censored_with_early_evidence": 2,
+            "status_counts": {
+              "ambiguous": 4,
+              "censored": 12,
+              "clean": 23,
+              "probable": 1
+            },
+            "rule_counts": {
+              "A1 diffuse lines": 4,
+              "P2 lines + fix named in title or branch": 1
+            },
+            "agreement_with_proxy": {
+              "proxy_and_verified": 0,
+              "proxy_only": 0,
+              "verified_only": 0,
+              "neither": 27,
+              "proxy_and_probable": 0,
+              "probable_not_proxy": 1
+            },
+            "pd_escape": {
+              "proxy": {
+                "defaults": 0,
+                "mean": 0.0172,
+                "upper95": 0.0657
+              },
+              "verified": {
+                "defaults": 0,
+                "mean": 0.0172,
+                "upper95": 0.0657
+              },
+              "verified_or_probable": {
+                "defaults": 1,
+                "mean": 0.0517,
+                "upper95": 0.1314
+              }
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 0,
+            "scored_units": 0,
+            "scored_verified_defaults": 0,
+            "mean_prediction": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": null,
+              "verified": null,
+              "verified_or_probable": null
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": null,
+              "verified": null
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 35,
+              "matured": 26,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 1
+            }
+          }
+        }
+      },
+      "note": "This repository. First merge 6 December 2026, so no pull request has completed a 30-day window."
+    },
+    {
+      "repository": "own-repo-2",
+      "as_of": "2026-12-20T18:00Z",
+      "merged_pull_requests": 418,
+      "first_merge": "2026-07-14",
+      "pull_requests_into_other_branches_left_out": 30,
+      "defect_labelled_issues": 8,
+      "line_tracing": {
+        "fix_candidates": 62,
+        "fix_commit_missing": 0,
+        "fix_commit_root": 0,
+        "fixes_without_rewritten_lines": 8,
+        "blamed_lines_with_pr": 2086,
+        "blamed_lines_without_pr": 189
+      },
+      "windows": {
+        "30": {
+          "all": {
+            "window_days": 30,
+            "merged_units": 418,
+            "matured_units": 238,
+            "censored_units": 180,
+            "censored_with_early_evidence": 32,
+            "status_counts": {
+              "ambiguous": 36,
+              "censored": 180,
+              "clean": 180,
+              "late": 6,
+              "probable": 14,
+              "verified": 2
+            },
+            "rule_counts": {
+              "A1 diffuse lines": 18,
+              "A3 lines, but the fix names another pull request": 18,
+              "P2 lines + fix named in title or branch": 14,
+              "V2 declared + lines": 2
+            },
+            "agreement_with_proxy": {
+              "proxy_and_verified": 2,
+              "proxy_only": 2,
+              "verified_only": 0,
+              "neither": 220,
+              "proxy_and_probable": 2,
+              "probable_not_proxy": 12
+            },
+            "pd_escape": {
+              "proxy": {
+                "defaults": 6,
+                "mean": 0.0272,
+                "upper95": 0.0464
+              },
+              "verified": {
+                "defaults": 2,
+                "mean": 0.0105,
+                "upper95": 0.0231
+              },
+              "verified_or_probable": {
+                "defaults": 16,
+                "mean": 0.069,
+                "upper95": 0.0979
+              }
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 9,
+            "scored_units": 203,
+            "scored_verified_defaults": 2,
+            "mean_prediction": {
+              "proxy": 0.0263,
+              "verified": 0.0263,
+              "verified_or_probable": 0.1377
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0132,
+              "verified": 0.0132,
+              "verified_or_probable": 0.0299
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0715,
+              "verified": 0.0715,
+              "verified_or_probable": 0.1712
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0276,
+              "verified": 0.0276
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 9,
+            "scored_units": 160,
+            "scored_verified_defaults": 2,
+            "mean_prediction": {
+              "proxy": 0.0406,
+              "verified": 0.0406,
+              "verified_or_probable": 0.1431
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0166,
+              "verified": 0.0166,
+              "verified_or_probable": 0.0345
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0911,
+              "verified": 0.0911,
+              "verified_or_probable": 0.177
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0346,
+              "verified": 0.0346
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 247,
+              "matured": 142,
+              "proxy_defaults": 5,
+              "verified_defaults": 2,
+              "probable_defaults": 14
+            },
+            "channel-2": {
+              "merged": 86,
+              "matured": 55,
+              "proxy_defaults": 1,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-3": {
+              "merged": 12,
+              "matured": 12,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-4": {
+              "merged": 11,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-5": {
+              "merged": 10,
+              "matured": 10,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-6": {
+              "merged": 10,
+              "matured": 5,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-7": {
+              "merged": 8,
+              "matured": 6,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-8": {
+              "merged": 7,
+              "matured": 5,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-9": {
+              "merged": 6,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-10": {
+              "merged": 6,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-11": {
+              "merged": 4,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-12": {
+              "merged": 2,
+              "matured": 2,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            }
+          }
+        },
+        "14": {
+          "all": {
+            "window_days": 14,
+            "merged_units": 418,
+            "matured_units": 336,
+            "censored_units": 82,
+            "censored_with_early_evidence": 16,
+            "status_counts": {
+              "ambiguous": 28,
+              "censored": 82,
+              "clean": 281,
+              "late": 8,
+              "probable": 15,
+              "verified": 4
+            },
+            "rule_counts": {
+              "A1 diffuse lines": 20,
+              "A3 lines, but the fix names another pull request": 8,
+              "P1 declared only": 1,
+              "P2 lines + fix named in title or branch": 14,
+              "V2 declared + lines": 3,
+              "V4 lines + corrective fix": 1
+            },
+            "agreement_with_proxy": {
+              "proxy_and_verified": 3,
+              "proxy_only": 2,
+              "verified_only": 1,
+              "neither": 315,
+              "proxy_and_probable": 3,
+              "probable_not_proxy": 12
+            },
+            "pd_escape": {
+              "proxy": {
+                "defaults": 8,
+                "mean": 0.0252,
+                "upper95": 0.0407
+              },
+              "verified": {
+                "defaults": 4,
+                "mean": 0.0134,
+                "upper95": 0.025
+              },
+              "verified_or_probable": {
+                "defaults": 19,
+                "mean": 0.0579,
+                "upper95": 0.0801
+              }
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 13,
+            "scored_units": 283,
+            "scored_verified_defaults": 3,
+            "mean_prediction": {
+              "proxy": 0.0235,
+              "verified": 0.0235,
+              "verified_or_probable": 0.0797
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0136,
+              "verified": 0.0136,
+              "verified_or_probable": 0.0199
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0728,
+              "verified": 0.0728,
+              "verified_or_probable": 0.1211
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0239,
+              "verified": 0.0239
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 13,
+            "scored_units": 238,
+            "scored_verified_defaults": 3,
+            "mean_prediction": {
+              "proxy": 0.0453,
+              "verified": 0.0453,
+              "verified_or_probable": 0.1048
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0182,
+              "verified": 0.0182,
+              "verified_or_probable": 0.0267
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0969,
+              "verified": 0.0969,
+              "verified_or_probable": 0.1476
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0301,
+              "verified": 0.0301
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 247,
+              "matured": 200,
+              "proxy_defaults": 7,
+              "verified_defaults": 4,
+              "probable_defaults": 15
+            },
+            "channel-2": {
+              "merged": 86,
+              "matured": 73,
+              "proxy_defaults": 1,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-3": {
+              "merged": 12,
+              "matured": 12,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-4": {
+              "merged": 11,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-5": {
+              "merged": 10,
+              "matured": 10,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-6": {
+              "merged": 10,
+              "matured": 9,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-7": {
+              "merged": 8,
+              "matured": 8,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-8": {
+              "merged": 7,
+              "matured": 7,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-9": {
+              "merged": 6,
+              "matured": 3,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-10": {
+              "merged": 6,
+              "matured": 6,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-11": {
+              "merged": 4,
+              "matured": 0,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-12": {
+              "merged": 2,
+              "matured": 2,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            }
+          }
+        },
+        "7": {
+          "all": {
+            "window_days": 7,
+            "merged_units": 418,
+            "matured_units": 368,
+            "censored_units": 50,
+            "censored_with_early_evidence": 9,
+            "status_counts": {
+              "ambiguous": 12,
+              "censored": 50,
+              "clean": 321,
+              "late": 17,
+              "probable": 12,
+              "verified": 6
+            },
+            "rule_counts": {
+              "A1 diffuse lines": 10,
+              "A3 lines, but the fix names another pull request": 2,
+              "P1 declared only": 1,
+              "P2 lines + fix named in title or branch": 11,
+              "V2 declared + lines": 5,
+              "V4 lines + corrective fix": 1
+            },
+            "agreement_with_proxy": {
+              "proxy_and_verified": 5,
+              "proxy_only": 5,
+              "verified_only": 1,
+              "neither": 345,
+              "proxy_and_probable": 3,
+              "probable_not_proxy": 9
+            },
+            "pd_escape": {
+              "proxy": {
+                "defaults": 13,
+                "mean": 0.0366,
+                "upper95": 0.0539
+              },
+              "verified": {
+                "defaults": 6,
+                "mean": 0.0176,
+                "upper95": 0.0301
+              },
+              "verified_or_probable": {
+                "defaults": 18,
+                "mean": 0.0501,
+                "upper95": 0.0701
+              }
+            }
+          },
+          "backtest_pooled": {
+            "observation_dates": 15,
+            "scored_units": 333,
+            "scored_verified_defaults": 2,
+            "mean_prediction": {
+              "proxy": 0.0172,
+              "verified": 0.0098,
+              "verified_or_probable": 0.0546
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0067,
+              "verified": 0.0067,
+              "verified_or_probable": 0.0128
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0441,
+              "verified": 0.0463,
+              "verified_or_probable": 0.0815
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0271,
+              "verified": 0.0275
+            }
+          },
+          "backtest_by_channel": {
+            "observation_dates": 15,
+            "scored_units": 284,
+            "scored_verified_defaults": 1,
+            "mean_prediction": {
+              "proxy": 0.0392,
+              "verified": 0.0292,
+              "verified_or_probable": 0.0735
+            },
+            "brier_vs_verified_outcome": {
+              "proxy": 0.0071,
+              "verified": 0.0068,
+              "verified_or_probable": 0.0133
+            },
+            "logloss_vs_verified_outcome": {
+              "proxy": 0.0547,
+              "verified": 0.0502,
+              "verified_or_probable": 0.0905
+            },
+            "brier_vs_proxy_outcome": {
+              "proxy": 0.0298,
+              "verified": 0.0301
+            }
+          },
+          "channels": {
+            "channel-1": {
+              "merged": 247,
+              "matured": 219,
+              "proxy_defaults": 8,
+              "verified_defaults": 2,
+              "probable_defaults": 11
+            },
+            "channel-2": {
+              "merged": 86,
+              "matured": 77,
+              "proxy_defaults": 1,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-3": {
+              "merged": 12,
+              "matured": 12,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-4": {
+              "merged": 11,
+              "matured": 4,
+              "proxy_defaults": 3,
+              "verified_defaults": 4,
+              "probable_defaults": 0
+            },
+            "channel-5": {
+              "merged": 10,
+              "matured": 10,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-6": {
+              "merged": 10,
+              "matured": 9,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-7": {
+              "merged": 8,
+              "matured": 8,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-8": {
+              "merged": 7,
+              "matured": 7,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-9": {
+              "merged": 6,
+              "matured": 4,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-10": {
+              "merged": 6,
+              "matured": 6,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-11": {
+              "merged": 4,
+              "matured": 2,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            },
+            "channel-12": {
+              "merged": 2,
+              "matured": 2,
+              "proxy_defaults": 0,
+              "verified_defaults": 0,
+              "probable_defaults": 0
+            }
+          }
+        }
+      },
+      "note": "Another repository of the maintainer, anonymised. These counts enter this repository only if the maintainer, the accountable human for both repositories, approves the pull request that adds them (docs/DATA-BOUNDARY.md)."
+    }
+  ]
+}
