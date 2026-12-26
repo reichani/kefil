@@ -63,7 +63,7 @@ Two questions the sequential design left open were decided by the maintainer the
 ## Evidence still missing
 
 - A time-ordered replay on event timestamps (planned from January 2027 on AIDev, [PROVISIONAL-TIER.md](../PROVISIONAL-TIER.md#pre-registered-hypothesis-january-2027-time-ordered-test)).
-- An outcome better than the proxy: the verified default definition proposed in [#49](https://github.com/reichani/kefil/pull/49) (open), with a human audit of its labels (the audit in [#50](https://github.com/reichani/kefil/pull/50), open, is by models, not people).
+- An outcome better than the proxy: the verified default definition of [#49](https://github.com/reichani/kefil/pull/49) (merged on 26 December 2026 as a shadow report; the engine still uses the proxy), with a human audit of its labels (the audit in [#50](https://github.com/reichani/kefil/pull/50), open, is by models, not people).
 - Two consenting external pilots, required before any review is lightened ([ELIGIBILITY_RESEARCH.md](../../benchmarks/aidev/ELIGIBILITY_RESEARCH.md)).
 
 ## What would change this decision
