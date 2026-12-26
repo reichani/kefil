@@ -44,3 +44,7 @@ Reproduce: `python benchmarks/aidev/eligibility_resampling.py > /tmp/kefil-eligi
 ## Conclusion
 
 The evidence supports measuring immediately and continuously, not calling the result a certified defect probability after the first merge or the thirtieth closure. The experiment justifies a later chronological validation of an adaptive, risk-specific gate; it does not validate 10, 20, 30 or any other fixed number of PRs as sufficient for reduced human review.
+
+## Follow-up (21 December 2026)
+
+A no-channel-data baseline (one pooled rate, Brier 0.1714 on the same cohort) is beaten from about 3 fitted pull requests, not from the first ([baseline_check.py](baseline_check.py)). The smooth curve above is expected from random partitions and is not evidence about any particular threshold. The two-tier proposal that follows from this study, and its pre-registered time-ordered test, are in [docs/decisions/0001-rating-eligibility.md](../../docs/decisions/0001-rating-eligibility.md) and [docs/PROVISIONAL-TIER.md](../../docs/PROVISIONAL-TIER.md).

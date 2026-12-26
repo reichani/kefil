@@ -55,6 +55,8 @@ Until the agent reaches 30:
 
 From 30 closed pull requests on, Kefil rates the agent.
 
+If your setup switches on the provisional grade (a trial, off by default; [PROVISIONAL-TIER.md](PROVISIONAL-TIER.md)), the comment also shows a grade from 10 closed pull requests marked "provisional". It does not change step 1: someone still reads every change. A low provisional grade can only raise the decision to a strict human gate.
+
 Sometimes the history is long enough but the information behind it is not: Kefil cannot tell which work the agent did, or which fixes repaired its changes. Then it says "Not enough information to rate this agent" and names what is missing. The fix is usually one line: an `Agent:` (or `Ajan:`) line in each agent pull request, and a `Cause: #NNN` (or `Neden: #NNN`) line in each fix. Until then, treat the agent as not rated.
 
 <a id="block"></a>

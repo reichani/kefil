@@ -41,6 +41,7 @@ import agent_map as amap  # noqa: E402
 import report as report_mod  # noqa: E402
 import scan as scan_mod  # noqa: E402
 from progress import readiness, describe, describe_quality, quality_checks  # noqa: E402
+import provisional as prov  # noqa: E402
 from process_status import ProcessStatus  # noqa: E402
 from risk_engine import MIN_RATED, data_gaps, evaluate_pr, gap_reason, rate_channel  # noqa: E402
 
@@ -308,6 +309,10 @@ def _deps_text(deps) -> str:
 def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     osv_factory = osv_factory or osv_mod.OSV
     langs = _langs(args.lang)              # reject bad input before any network call
+    if not (args.provisional_from == prov.OFF or 0 < args.provisional_from < MIN_RATED):
+        raise CollectorError(f"--provisional-from must be 0 (off) or between 1 and {MIN_RATED - 1}")
+    if args.provisional_escalate and args.provisional_from == prov.OFF:
+        raise CollectorError("--provisional-escalate needs --provisional-from")
     status = args.process
     status.start("identify")
     gh = gh_factory(args.repo)
@@ -381,8 +386,12 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
                                             f"{deps.checked} yeni paket sürümü kontrol edildi."))
     status.start("decision")
     result = evaluate_pr(history, change, quality=col.quality)
+    # Provisional tier (docs/PROVISIONAL-TIER.md): off unless --provisional-from is set; it can only tighten.
+    grade = prov.provisional_grade(history, change, args.provisional_from, col.quality)
+    decision = prov.effective_decision(result, grade, args.provisional_escalate)
+    escalated = decision != result.decision
     status.end("decision")
-    status.outcome = result.decision
+    status.outcome = decision
 
     header = (f"{MARKER}\n<sub>Agent channel `{agent}` · {_window_text(window)} · "
               f"closed {history.closed}, caught {history.caught}, escaped {history.escaped}"
@@ -390,13 +399,14 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     progress = readiness(col, agent, args.hold_back)
     comment = header + "\n---\n\n".join(
         render_comment(history, change, (lang,), col.quality) + "\n" + describe(progress, lang) + "\n\n"
+        + (prov.describe(grade, lang, escalated) + "\n\n" if grade else "")
         + describe_quality(col.quality, lang) + "\n"
         for lang in langs)
     comment += "\n" + status.render(include_delivery=False)
     status.start("deliver")
     print(comment)
     _write_summary(comment)
-    _write_outputs(decision=result.decision, rating=result.rating, agent=agent)
+    _write_outputs(decision=decision, rating=result.rating, agent=agent)
 
     if args.post:
         try:
@@ -410,8 +420,8 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     else:
         status.end("deliver")
 
-    if result.decision in FAIL_ON[args.fail_on]:
-        print(f"Decision {result.decision} is at or above --fail-on {args.fail_on}.", file=sys.stderr)
+    if decision in FAIL_ON[args.fail_on]:
+        print(f"Decision {decision} is at or above --fail-on {args.fail_on}.", file=sys.stderr)
         return 1
     return 0
 
@@ -522,6 +532,11 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--live-progress", action="store_true", help="with --post, publish a separate run status comment")
     pr.add_argument("--fail-on", choices=list(FAIL_ON), default="never",
                     help="exit 1 at this decision or above (default never: advisory)")
+    pr.add_argument("--provisional-from", type=int, default=prov.OFF, metavar="N",
+                    help=("trial: show a provisional grade from N mature closed PRs until the rating floor "
+                          f"({MIN_RATED}); 0 (default) switches it off. See docs/PROVISIONAL-TIER.md"))
+    pr.add_argument("--provisional-escalate", action="store_true",
+                    help="with --provisional-from, raise HUMAN_REVIEW_REQUIRED to STRICT_HUMAN_GATE on a provisional BB or worse")
     pr.add_argument("--no-osv", action="store_true",
                     help="do not look up vulnerabilities of new dependencies on OSV.dev")
     pr.add_argument("--soft-errors", action="store_true",
