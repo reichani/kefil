@@ -1,0 +1,45 @@
+# Fails a pull request that adds something docs/DATA-BOUNDARY.md excludes:
+# secrets, personal data, internal URLs, or anything under data/participants/
+# that is not an aggregate table. It reads the added lines, the commit
+# messages and the title and description, and prints only the kind and the
+# place of a finding, never the value, because this log is public.
+#
+# The checker that runs is the copy on the base branch, so a pull request
+# cannot weaken the check that judges it; a change to the checker takes effect
+# once it is merged (its unit tests run on the pull request in tests.yml).
+name: data-boundary
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-boundary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check what the pull request adds
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          checker="$RUNNER_TEMP/check_data_boundary.py"
+          if git cat-file -e "$BASE_SHA:scripts/check_data_boundary.py" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/check_data_boundary.py" > "$checker"
+          else
+            echo "::notice::No checker on the base branch yet; using the one this pull request adds."
+            cp scripts/check_data_boundary.py "$checker"
+          fi
+          python3 -I "$checker" --base "$BASE_SHA" --head "$HEAD_SHA" --event "$GITHUB_EVENT_PATH"
