@@ -24,7 +24,7 @@ Cause: #123
 
 ## Checks
 
-The `agent-lines` workflow runs Kefil's line check (`python3 src/kefil_cli.py check`) on every pull request. It warns, without failing, when one of these lines is missing or names an agent the map does not know. Fix the description when it warns.
+The `agent-lines` workflow runs Kefil's line check (`python3 src/kefil_cli.py check --require-agent`) on every pull request. It fails when the Agent line is missing or left as the template's `<name>`, and warns, without failing, when a line names an agent the map does not know or a fix names no pull request. Fix the description and the check runs again. Work drafted with Gemini writes `Agent: gemini`, which the map knows as a separate agent.
 
 The `data-boundary` workflow fails a pull request that adds a secret, personal data, an internal URL or anything under `data/participants/` that is not an aggregate table (docs/DATA-BOUNDARY.md, Automatic check). Do not add `kefil-boundary: allow` to get past it; remove the value. Only the maintainer decides that a match is intended, except for test samples in `tests/test_data_boundary.py`.
 

@@ -59,16 +59,16 @@ The same order is used by `channels`, `pr`, `map` and `report`, so a pull-reques
 
 ## Checking pull requests
 
-`python src/kefil_cli.py check --event "$GITHUB_EVENT_PATH" --map .github/kefil-map.json` looks at one open pull request and prints a GitHub warning when:
+`python src/kefil_cli.py check --event "$GITHUB_EVENT_PATH" --map .github/kefil-map.json [--require-agent]` looks at one open pull request and prints a GitHub warning when:
 
 | Finding | Level |
 |---|---|
-| No `Agent:` line, no `agent:<name>` label and the author is not a bot account (unless the map marks its branch as `not_agents`). If the map already counts it through a branch prefix or the default agent, the warning says so | warning |
+| No `Agent:` line (or one still reading the template's placeholder, such as `<name>`), no `agent:<name>` label and the author is not a bot account (unless the map marks its branch as `not_agents`). If the map already counts it through a branch prefix or the default agent, the warning says so | warning; error with `--require-agent` |
 | The `Agent:` line names an agent the map does not know (only when the map names at least one agent) | warning |
 | The `Agent:` line uses an alias; the pull request counts as the agent the alias points to | notice |
 | A cause line that names no pull request, such as `Cause: unknown` | warning |
 
-It never fails: the exit code is 0 for every finding, and an invalid map file is reported as a warning too. It reads the pull request from the event payload and the map from the checkout, so it needs no token; `--repo` and `--number` read both through the API instead. The messages contain agent names only, never the description. This repository runs it in [.github/workflows/agent-lines.yml](../.github/workflows/agent-lines.yml).
+By default it never fails: the exit code is 0 for every finding, and an invalid map file is reported as a warning too. With `--require-agent`, a missing Agent line is an error and the exit code is 1, so the check fails until the description is fixed; every other finding still only warns. It reads the pull request from the event payload and the map from the checkout, so it needs no token; `--repo` and `--number` read both through the API instead. The messages contain agent names only, never the description. This repository runs it with `--require-agent` in [.github/workflows/agent-lines.yml](../.github/workflows/agent-lines.yml).
 
 ## The report
 

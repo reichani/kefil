@@ -285,14 +285,17 @@ def analyse(prs, agent_map: AgentMap, window=None, agent_keys=("Agent", "Ajan"))
 # ---------------------------------------------------------------------------
 
 def check_lines(pr: dict, agent_map: AgentMap, agent_keys=("Agent", "Ajan"),
-                cause_keys=("Cause", "Neden")) -> list[tuple[str, str]]:
+                cause_keys=("Cause", "Neden"), require_agent: bool = False) -> list[tuple[str, str]]:
     """Advice for one open pull request (GitHub REST shape), as (level, message).
 
-    level is "warning" or "notice". Nothing here blocks a pull request: the check
-    exists so a missing or misspelt line is fixed before the pull request is
-    counted (docs/AGENT-MAP.md, Checking pull requests). Messages hold only agent
-    names, which clean_name has made safe to print, never the description."""
-    from collector import is_fix, parse_author, parse_causes
+    level is "error", "warning" or "notice". By default nothing here blocks a pull
+    request: the check exists so a missing or misspelt line is fixed before the
+    pull request is counted (docs/AGENT-MAP.md, Checking pull requests). With
+    require_agent, a missing Agent line (or one left as the template's
+    placeholder) is an "error", which the command line turns into a failed check.
+    Messages hold only agent names, which clean_name has made safe to print,
+    never the description."""
+    from collector import _key_pattern, _without_code_blocks, is_fix, is_placeholder, parse_author, parse_causes
     p = _norm(pr)
     out: list[tuple[str, str]] = []
     agent, human = parse_author(p["body"], p["labels"], agent_keys)
@@ -310,11 +313,16 @@ def check_lines(pr: dict, agent_map: AgentMap, agent_keys=("Agent", "Ajan"),
     elif not human and not p["bot"]:
         mapped, how = agent_map.resolve(p["branch"], p["login"])
         if how != "not-agent":
-            text = (f"No `{key}:` line. Add `{key}: <agent name>` at the end of the description for an agent's "
+            placeholder = any(is_placeholder(m.group(1)) for m in re.finditer(
+                rf"^[ \t>*_-]*(?:{_key_pattern(agent_keys)})[*_]*[ \t]*:[*_]*[ \t]*([^\n\r]+?)[ \t*_]*$",
+                _without_code_blocks(p["body"] or ""), flags=re.I | re.M))
+            first = (f"The `{key}:` line is still the template's placeholder, which is not counted."
+                     if placeholder else f"No `{key}:` line.")
+            text = (f"{first} Add `{key}: <agent name>` at the end of the description for an agent's "
                     f"work, or `{key}: none` for a person's change.")
             if mapped:
                 text += f" Until then the agent map counts it as `{agent_map.canonical(mapped)}` ({how})."
-            out.append(("warning", text))
+            out.append(("error" if require_agent else "warning", text))
     if is_fix(pr.get("title"), p["body"], cause_keys) and not (parse_causes(p["body"], cause_keys) - {p["number"]}):
         out.append(("warning", f"This pull request is marked as a fix but names no pull request. Write "
                                f"`{cause_keys[0]}: #NNN` with the merged pull request it repairs; use "
