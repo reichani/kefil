@@ -181,6 +181,8 @@ To try it on your own agents with help, or if you have no one technical to set i
 
 [docs/INCIDENTS.md](docs/INCIDENTS.md) ([Türkçe](docs/INCIDENTS.tr.md)) records publicly reported agent incidents and maps each one to the Kefil controls that would or would not have seen it, like the external loss-event data banks use in operational risk. It is a research register of desk reviews, not evidence of tested coverage.
 
+[docs/INPUT-SOURCES.md](docs/INPUT-SOURCES.md) ([Türkçe](docs/INPUT-SOURCES.tr.md)) labels each of Kefil's inputs by whether the rated agent can write it, and proposes that the agent's own text never counts as evidence on its own. Design note only; the engine is unchanged.
+
 ## Data boundary
 
 Kefil is designed so that measuring an agent never requires publishing what the agent worked on. See [docs/DATA-BOUNDARY.md](docs/DATA-BOUNDARY.md) for exactly what this repository may and may not contain.
