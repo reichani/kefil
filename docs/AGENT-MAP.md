@@ -84,15 +84,16 @@ The report contains agent names, counts, dates and the owners written in the map
 
 ## Scanning repositories
 
-Before a map exists, a team often does not know where its agents are. `python src/kefil_cli.py scan --owner NAME` (every repository of an organization or user that the token can see; archived repositories and forks are skipped unless asked) or `scan --repos owner/a,owner/b` looks for three kinds of evidence in each repository:
+Before a map exists, a team often does not know where its agents are. `python src/kefil_cli.py scan --owner NAME` (every repository of an organization or user that the token can see; archived repositories and forks are skipped unless asked) or `scan --repos owner/a,owner/b` looks for four kinds of evidence in each repository:
 
 | Evidence | Where | What it suggests |
 |---|---|---|
-| Pull requests | The last 90 days, analysed as above, with the repository's map if it has one | Agents that already open pull requests, and branch prefixes and bots still to map |
+| Pull requests | The last 90 days, analysed as above, with the repository's map if it has one | Agents that already open pull requests, and branch prefixes and bots still to map. Prefixes and bots that AI agents use by default (`claude/`, `codex/`, `copilot/`, `cursor/`, `devin/`, `gemini/`, `jules/`, `openhands/`) count as agent work even before they are mapped; any other prefix or bot is listed, not claimed. The newest days are not held back, because a scan looks for agents and does not measure them |
+| Commits | The author, committer and `Co-Authored-By` lines of the newest 100 commits on the default branch in the same period | AI agents that work there, also when they push without a pull request. Only the agent's name and a count are printed. Commits are not measured: ratings still come from pull requests alone |
 | Agent configuration | Instruction files (`CLAUDE.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules`, `.windsurfrules`) and agent definitions (`.claude/agents/*.md`, `.github/agents/*.md`, `.cursor/rules/*`) on the default branch | Which AI tools are set up to work there, and which defined agents never appear in pull-request history (often agents that run inside another agent; they need an owner, not a channel) |
 | AI workflows | GitHub Actions workflows that call an AI model or agent: Claude Code Action, the Claude Agent SDK or CLI, OpenAI Codex or API, Gemini, Aider, GitHub Copilot CLI, or an Anthropic or OpenAI API key | Automation that acts as an agent; for each, whether it runs on a schedule and whether it can write (write permission, `git push`, `gh pr create`) |
 
-The markers are heuristics, matched outside comment lines: a scan proposes, a person confirms. For each repository without a map the scan prints a starting map from the unmapped branch prefixes and bots. It reads file names and workflow files only; no pull-request titles, descriptions, diffs or code enter its output.
+The markers are heuristics, matched outside comment lines: a scan proposes, a person confirms. For each repository with agent work and no map the scan prints a starting map from the unmapped branch prefixes and bots, or says that there is nothing to suggest yet. When it finds no agent it says so, and that this is not proof that there is none; a repository it could not read is named as unknown. It reads file names, workflow files and the author lines of commits; no pull-request titles, descriptions, diffs, code, commit messages or people's names enter its output.
 
 ## Running it every week
 

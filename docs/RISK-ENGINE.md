@@ -55,12 +55,12 @@ At the moment a pull request is opened, review has not happened yet, so the rele
 
 | Class | LGD | Default patterns |
 |---|---|---|
-| R4 | 0.90 | CI and repository control: `.github/workflows/`, `.github/actions/`, `CODEOWNERS`, `.github/dependabot.yml`, `.gitlab-ci.yml`, `.gitlab/`, `.circleci/`, `Jenkinsfile`. Secrets and keys: `.env` and `.env.*` files, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`, `.netrc`, paths containing `secret` or `credential` |
-| R3 | 0.70 | `auth/`, `payments/`, `billing/`, `migrations/`, `infra/` |
+| R4 | 0.90 | CI and repository control: `.github/workflows/`, `.github/actions/`, `CODEOWNERS`, `.github/dependabot.yml`, `.gitlab-ci.yml`, `.gitlab/`, `.circleci/`, `Jenkinsfile`. Secrets and keys: `.env` and `.env.*` files, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`, `.netrc`, paths containing `secret` or `credential`; `.htpasswd`, `id_ecdsa`, `id_dsa`, `*.jks`, `*.keystore`, `*.kdbx`, `*.ppk`, `*.tfstate`, `*service-account*.json`, `*firebase-adminsdk*.json`. Data files (`.txt`, `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.cfg`, `.conf`, `.properties`, `.csv`, `.xls`, `.xlsx`) named `password`, `passwd`, `api-key`, `sifre`, `parola` or `gizli`, or whose name ends in `passwords`, `api-keys`, `sifreler`, `sifreleri`, `parolalar` or `parolalari`, or contains `gizli-anahtar`, `api-anahtar` or `kimlik-bilgi` (also with `_`). Folders `gizli/`, `sifreler/`, `parolalar/` |
+| R3 | 0.70 | `auth/`, `payments/`, `billing/`, `migrations/`, `infra/`, and the Turkish folder names `giris/`, `kimlik/`, `kimlik-dogrulama/`, `oturum/`, `yetki/`, `yetkilendirme/`, `odeme/`, `odemeler/`, `fatura/`, `faturalar/`, `faturalama/`, `tahsilat/`, `veritabani/`, `goc/`, `gocler/`, `altyapi/` |
 | R2 | 0.45 | `src/`, `lib/`, `app/`, `api/`, dependency manifests and lock files |
 | R1 | 0.20 | everything else (documentation, assets) |
 
-Paths are compared in lower case after resolving `./`, `..`, repeated slashes and back slashes, so `.github//workflows/x.yml` or `src/../.env` is classed like `.github/workflows/x.yml` or `.env`. Organizations can replace these patterns with their own.
+Paths are compared in lower case after resolving `./`, `..`, repeated slashes and back slashes, so `.github//workflows/x.yml` or `src/../.env` is classed like `.github/workflows/x.yml` or `.env`. Accents are dropped and the Turkish dotless ı is read as i, so `şifre.json`, `ŞİFRE.json` and `sifre.json` are one name, and so are `ödeme/` and `odeme/`. A password-reset source file (`src/sifre_sifirla.py`, `src/reset_password.py`) is ordinary code: only the data files listed above are blocked. Organizations can replace these patterns with their own.
 
 **Expected loss** = PD fail (95% upper bound) × EAD × LGD.
 
@@ -116,6 +116,6 @@ These are tests in `tests/test_risk_engine.py`. Run them with `python -m unittes
 
 - How the channel counts are collected from a repository is specified in [COLLECTOR.md](COLLECTOR.md).
 - Standard library only. The Beta quantile uses the continued-fraction incomplete beta function and bisection; it agrees with `scipy.stats.beta.ppf` to within 1e-14 on 300 random cases.
-- `tests/test_golden.py` locks every constant above and the engine's full output on a grid of 13 channel histories and 13 changes against `tests/golden/engine_outputs.json`. Changing a number therefore means changing this document, the fixture (`python scripts/make_golden.py`) and the code in the same reviewed pull request.
+- `tests/test_golden.py` locks every constant above and the engine's full output on a grid of channel histories and changes against `tests/golden/engine_outputs.json`. Changing a number therefore means changing this document, the fixture (`python scripts/make_golden.py`) and the code in the same reviewed pull request.
 - Published tables are checked against these formulas in `tests/test_data_integrity.py`, and their SHA-256 checksums are listed in `data/SHA256SUMS` (verify a copy with `sha256sum -c data/SHA256SUMS`).
 - Vulnerability scores for new dependencies come from OSV.dev ([COLLECTOR.md](COLLECTOR.md#dependency-vulnerabilities-srcosvpy)); npm and PyPI today. This sends dependency names and versions, never source code, to an external service; see `docs/DATA-BOUNDARY.md`.

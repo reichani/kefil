@@ -19,7 +19,7 @@ Know how often each agent's work fails, and how closely to review its next chang
    python3 kefil/src/kefil_cli.py scan --owner YOUR-ORG-OR-USER --lang en
    ```
 
-   Kefil lists the agents that opened pull requests in the last 90 days, the agent instruction files and AI workflows it found, the work it could not tie to any agent, and a proposed agent map for each repository. It reads file names and workflow files only, never code or pull-request text. A token (`GITHUB_TOKEN`) is needed only for private repositories; see [step 2 below](#run-it-on-your-repository).
+   Kefil lists the agents that opened pull requests in the last 90 days, the agents named in recent commits, the agent instruction files and AI workflows it found, the work it could not tie to any agent, and a proposed agent map for each repository. It reads file names, workflow files and the author lines of commits, and never prints code, pull-request text or people's names. A token (`GITHUB_TOKEN`) is needed only for private repositories; see [step 2 below](#run-it-on-your-repository).
 2. **Map.** Add the proposed map as `.github/kefil-map.json` in a pull request. Merging it is your confirmation of which work belongs to which agent and who answers for it ([docs/AGENT-MAP.md](docs/AGENT-MAP.md)).
 3. **Measure.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml`, and give your agents the instructions in [docs/AGENT-INSTRUCTIONS.md](docs/AGENT-INSTRUCTIONS.md) so each fix names what it fixes (`Cause: #<number>`). Kefil then comments on every agent pull request and, with [the weekly workflow](examples/workflows/kefil-report.yml), writes one plain-language report. It never merges anything and, with `fail-on: never`, never fails a check.
 
@@ -239,7 +239,7 @@ Where things are:
 | `src/osv.py` | Finds the dependencies a pull request adds (npm, PyPI) and their known vulnerabilities on OSV.dev. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md#dependency-vulnerabilities-srcosvpy). |
 | `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
 | `src/kefil_cli.py` | Command line: `channels` (history per agent), `pr` (rate one pull request, optionally post the comment), `map` (which agents worked and what the map is missing), `report` (the weekly plain-language report) and `scan` (agent work across repositories). |
-| `src/scan.py` | Repository scan: agent pull requests, agent configuration files and AI workflows across repositories. Defined in [docs/AGENT-MAP.md](docs/AGENT-MAP.md#scanning-repositories). |
+| `src/scan.py` | Repository scan: agent pull requests, agents named in commits, agent configuration files and AI workflows across repositories. Defined in [docs/AGENT-MAP.md](docs/AGENT-MAP.md#scanning-repositories). |
 | `src/agent_map.py`, `src/report.py` | The agent map (analyse, then a person confirms `.github/kefil-map.json`) and the weekly report. Defined in [docs/AGENT-MAP.md](docs/AGENT-MAP.md). |
 | `action.yml`, `examples/workflows/kefil.yml` | The GitHub Action and the workflow to copy into your repository. `.github/workflows/kefil.yml` runs the Action on Kefil's own pull requests. |
 | `docs/index.html`, `docs/*.js` | The browser calculator, published with GitHub Pages. `docs/kefil-engine.js` and `docs/kefil-explain.js` are tested to match the Python code exactly. |

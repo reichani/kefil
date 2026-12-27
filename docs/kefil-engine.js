@@ -2,7 +2,7 @@
 // Kefil risk engine, browser and Node build.
 //
 // A line-by-line port of src/risk_engine.py. tests/test_js_engine.py runs both
-// on the same 13 x 13 grid as the golden test and fails if any constant or any
+// on the same grid as the golden test and fails if any constant or any
 // output differs, so this file cannot drift from the Python engine silently.
 // No dependencies, no network access.
 (function (root, factory) {
@@ -41,15 +41,26 @@
     C: "STRICT_HUMAN_GATE", D: "STRICT_HUMAN_GATE"
   };
 
+  // "{a,b}" stands for either alternative; names are matched after normalize, which drops accents.
+  var SECRET_DATA_FILE = "{txt,json,yaml,yml,toml,ini,cfg,conf,properties,csv,xls,xlsx}";
   var DEFAULT_PATH_CLASSES = [
     ["R4", 0.90, [".github/workflows/*", ".github/actions/*", ".github/codeowners", "codeowners",
                   "docs/codeowners", ".github/dependabot.yml", ".github/dependabot.yaml",
                   ".gitlab-ci.yml", ".gitlab/*", ".circleci/*", "jenkinsfile", "*/jenkinsfile",
                   "*.env", ".env.*", "*/.env.*", "*secret*", "*credential*",
                   "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*/id_rsa*", "id_ed25519*", "*/id_ed25519*",
-                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc"]],
+                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc",
+                  "{,*/}{.htpasswd,id_ecdsa,id_dsa}", "*.{jks,keystore,kdbx,ppk,tfstate}", "*firebase-adminsdk*.json",
+                  "*{service-account,service_account}*.json",
+                  "{,*/}{password,passwd,api-key,api_key,apikey,sifre,parola,gizli}." + SECRET_DATA_FILE,
+                  "*{passwords,api-keys,api_keys,apikeys,sifreler,sifreleri,parolalar,parolalari}." + SECRET_DATA_FILE,
+                  "*{gizli-anahtar,gizli_anahtar,api-anahtar,api_anahtar,kimlik-bilgi,kimlik_bilgi}*." + SECRET_DATA_FILE,
+                  "{,*/}{gizli,sifreler,parolalar}/*"]],
     ["R3", 0.70, ["auth/*", "*/auth/*", "payments/*", "*/payments/*", "billing/*", "*/billing/*",
-                  "migrations/*", "*/migrations/*", "infra/*", "*/infra/*"]],
+                  "migrations/*", "*/migrations/*", "infra/*", "*/infra/*",
+                  "{,*/}{giris,kimlik,kimlik-dogrulama,kimlik_dogrulama,oturum,yetki,yetkilendirme}/*",
+                  "{,*/}{odeme,odemeler,fatura,faturalar,faturalama,tahsilat}/*",
+                  "{,*/}{veritabani,goc,gocler,altyapi}/*"]],
     ["R2", 0.45, ["src/*", "lib/*", "app/*", "api/*", "*/api/*", "package.json", "requirements*.txt",
                   "pyproject.toml", "go.mod", "Cargo.toml", "*.lock"]],
     ["R1", 0.20, ["*"]]
@@ -208,7 +219,8 @@
     return patternCache[pat];
   }
 
-  // Same as Python's _normalize: posixpath.normpath on the repository-relative path.
+  // Same as Python's _normalize: posixpath.normpath on the repository-relative path,
+  // lower case, accents dropped and the Turkish dotless i read as i.
   function normalize(path) {
     var p = path.replace(/\\/g, "/").replace(/^\/+/, "");
     if (!p) return "";
@@ -218,13 +230,33 @@
       if (seg === ".." && out.length && out[out.length - 1] !== "..") out.pop();
       else out.push(seg);
     });
-    return out.join("/").toLowerCase();
+    return out.join("/").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0131/g, "i");
+  }
+
+  // Same as Python's _expand: "{a,b}.{x,y}" -> "a.x", "a.y", "b.x", "b.y".
+  var expandCache = {};
+  function expand(pattern) {
+    if (!expandCache[pattern]) {
+      var start = pattern.indexOf("{"), end = pattern.indexOf("}"), out = [];
+      if (start < 0 || end < start) {
+        out.push(pattern);
+      } else {
+        pattern.slice(start + 1, end).split(",").forEach(function (alt) {
+          expand(pattern.slice(end + 1)).forEach(function (rest) { out.push(pattern.slice(0, start) + alt + rest); });
+        });
+      }
+      expandCache[pattern] = out;
+    }
+    return expandCache[pattern];
   }
 
   function match(path, patterns) {
     var p = normalize(path);
     for (var i = 0; i < patterns.length; i++) {
-      if (patternRegex(patterns[i].toLowerCase()).test(p)) return true;
+      var alternatives = expand(patterns[i].toLowerCase());
+      for (var j = 0; j < alternatives.length; j++) {
+        if (patternRegex(alternatives[j]).test(p)) return true;
+      }
     }
     return false;
   }

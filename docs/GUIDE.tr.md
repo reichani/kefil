@@ -62,7 +62,7 @@ Bazen geçmiş yeterince uzundur ama arkasındaki bilgi eksiktir: Kefil hangi i�
 
 Kefil, ajanın geçmişi ne olursa olsun iki durumda değişikliği durdurur:
 
-- Otomasyon ya da repo denetim dosyalarına (`.github/workflows/`, diğer CI ayarları, `CODEOWNERS`, Dependabot ayarları), ortam dosyalarına, anahtar dosyalarına ya da adı gizli anahtar veya kimlik bilgisi gibi olan bir şeye dokunuyorsa. Oradaki bir hata reponuzun kontrolünü başkasına verebilir ya da anahtarlarınızı sızdırabilir.
+- Otomasyon ya da repo denetim dosyalarına (`.github/workflows/`, diğer CI ayarları, `CODEOWNERS`, Dependabot ayarları), ortam dosyalarına, anahtar dosyalarına ya da adı gizli anahtar veya kimlik bilgisi gibi olan bir şeye (Türkçe ya da İngilizce: `sifre.json`, `parolalar.xlsx`, `secrets.json`) dokunuyorsa. Oradaki bir hata reponuzun kontrolünü başkasına verebilir ya da anahtarlarınızı sızdırabilir.
 - Bilinen kritik bir güvenlik açığı olan (CVSS 9,0 ve üstü) bir bağımlılık ekliyorsa.
 
 Ne yapmalı:
