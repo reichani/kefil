@@ -33,9 +33,16 @@ def pr(number, days_ago, branch="", body=""):
             "head": {"ref": branch}, "closed_at": t, "merged_at": t, "updated_at": t}
 
 
+def commit(name, email="ayse@example.com", login=None, message="SECRET"):
+    who = {"name": name, "email": email}
+    return {"commit": {"author": who, "committer": who, "message": message},
+            "author": {"login": login} if login else None, "committer": None}
+
+
 class FakeGH:
-    def __init__(self, repo, prs=(), fail=False, map_text=None):
+    def __init__(self, repo, prs=(), fail=False, map_text=None, tree=TREE, commits=()):
         self.repo, self.prs, self.fail, self.map_text = repo, list(prs), fail, map_text
+        self.tree, self.commits = tree, list(commits)
 
     def _request(self, method, path, params=None, payload=None, raw=False):
         if self.fail:
@@ -43,7 +50,9 @@ class FakeGH:
         if path == f"/repos/{self.repo}":
             return {"default_branch": "main"}
         if "/git/trees/" in path:
-            return {"tree": [{"path": p, "type": "blob"} for p in TREE]}
+            return {"tree": [{"path": p, "type": "blob"} for p in self.tree]}
+        if path == f"/repos/{self.repo}/commits":
+            return self.commits
         raise AssertionError(path)
 
     def file_text(self, path, ref):
@@ -102,6 +111,68 @@ class TestScan(unittest.TestCase):
         s = scan.scan_repo(FakeGH("o/r", fail=True), WINDOW)
         self.assertIn("403", s.error)
         self.assertIn("Could not scan", scan.render([s], 90, "en", today=NOW))
+
+    def test_direct_pushes_by_an_agent_are_seen(self):
+        commits = [commit("Claude", "noreply@anthropic.com"), commit("Ayse Test", message="x\n\nCo-Authored-By: Claude "
+                   "Opus <noreply@anthropic.com>\n"), commit("Ayse Test"), commit("Claude Test")]
+        s = scan.scan_repo(FakeGH("o/r", tree=["README.md"], commits=commits), WINDOW)
+        self.assertEqual(s.commit_agents, {"Claude": 2})          # a person called Claude is not an agent
+        self.assertTrue(s.agent_work)
+        tr, en = (scan.render([s], 90, lang, today=NOW) for lang in ("tr", "en"))
+        self.assertIn("`Claude` (2)", tr)
+        self.assertIn("Bu ajanlara bağlanan bir PR görülmedi", tr)
+        self.assertIn("önerecek bir dal adı ya da bot hesabı henüz görülmedi", tr)
+        self.assertNotIn("Aşağıdaki öneriyi", tr)
+        self.assertIn("No pull request could be tied to these agents", en)
+        for text in (tr, en):
+            self.assertNotIn("Ayse", text)
+            self.assertNotIn("SECRET", text)
+            self.assertNotIn("@", text)
+
+    def test_commit_identities(self):
+        copilot = commit("Copilot", "198982749+Copilot@users.noreply.github.com")
+        bot = commit("devin-ai-integration[bot]", login="devin-ai-integration[bot]")
+        generated = commit("Ayse Test", message="x\n\n\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)")
+        other = commit("dependabot[bot]", login="dependabot[bot]")
+        self.assertEqual(scan.count_commit_agents([copilot, bot, bot, generated, other, {}]),
+                         {"Devin": 2, "Claude": 1, "GitHub Copilot": 1})
+        self.assertEqual(scan.count_commit_agents(None), {})
+
+    def test_default_agent_branches_count_as_agent_work_before_they_are_mapped(self):
+        prs = [pr(i, 20, f"claude/is-{i}") for i in range(12)]
+        s = scan.scan_repo(FakeGH("o/r", prs, tree=["README.md"]), WINDOW)
+        text = scan.render([s], 90, "tr", today=NOW)
+        self.assertIn("1 tanesinde ajan izi var", text)
+        self.assertIn("haritada olmayan PR'lar: `claude/` (12)", text)
+        self.assertIn('"claude/": "claude"', text)
+        self.assertIn("Haritası olmayan ve ajan izi bulunan depolar: `o/r`", text)
+
+    def test_peoples_branches_are_listed_but_not_called_agent_work(self):
+        prs = [pr(i, 20, f"feature/is-{i}") for i in range(5)]
+        s = scan.scan_repo(FakeGH("o/r", prs, tree=["README.md"]), WINDOW)
+        text = scan.render([s], 90, "tr", today=NOW)
+        self.assertFalse(s.agent_work)
+        self.assertIn("Hiçbir ajana bağlanamayan işler: `feature/` (5)", text)
+        self.assertIn("Ajan bulunamadı", text)
+        self.assertNotIn("```json", text)
+
+    def test_no_agent_is_said_plainly(self):
+        s = scan.scan_repo(FakeGH("o/r", tree=["README.md"]), WINDOW)
+        tr, en = (scan.render([s], 90, lang, today=NOW) for lang in ("tr", "en"))
+        self.assertIn("Ajan bulunamadı. Bu, ajan olmadığı anlamına gelmez", tr)
+        self.assertNotIn("Ajan izi olan her depoda harita var", tr)
+        self.assertIn("No agent was found. This does not mean there is none", en)
+        self.assertNotIn("Every repository with agent work has a map", en)
+
+    def test_unread_repositories_are_unknown_not_clean(self):
+        bad = scan.scan_repo(FakeGH("o/bad", fail=True), WINDOW)
+        text = scan.render([bad], 90, "tr", today=NOW)
+        self.assertIn("Taranamayan depolar: `o/bad`", text)
+        self.assertNotIn("Ajan bulunamadı", text)
+        self.assertNotIn("Ajan izi olan her depoda harita var", text)
+        good = scan.scan_repo(FakeGH("o/good", map_text="{}"), WINDOW)
+        text = scan.render([bad, good], 90, "tr", today=NOW)
+        self.assertIn("Ajan izi olan her depoda harita var. Taranamayan depolar: `o/bad`", text)
 
     def test_list_repos_filters(self):
         class G:

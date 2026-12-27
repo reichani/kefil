@@ -89,6 +89,30 @@ class TestBuildingBlocks(unittest.TestCase):
                 self.assertEqual(path_class([f]), ("R4", 0.90))
         self.assertEqual(path_class(["docs/../README.md"]), ("R1", 0.20))
 
+    def test_secret_file_names_in_turkish_and_english(self):
+        for f in ["config/sifre.json", "config/şifre.json", "config/ŞİFRE.json", "s\u0327ifre.json", "parola.txt",
+                  "PAROLA.TXT", "ofis/parolalar.xlsx", "config/db-sifreleri.yaml", "gizli/anahtar.json",
+                  "kimlik_bilgileri.json", "api-anahtarı.txt", "passwords.txt", "config/password.json", "api_key.txt",
+                  "service-account.json", "keys/prod-service_account-1.json", ".htpasswd", "app/release.keystore",
+                  "infra/terraform.tfstate"]:
+            with self.subTest(f=f):
+                self.assertEqual(path_class([f]), ("R4", 0.90))
+
+    def test_texts_and_code_about_passwords_are_not_blocked(self):
+        for f in ["src/sifre_sifirla.py", "src/reset_password.py", "docs/sifre-politikasi.md", "docs/gizlilik.md",
+                  "locales/forgot-password.json", "design/tokens.json", "anahtar-kelimeler.json", "ui/password.tsx"]:
+            with self.subTest(f=f):
+                self.assertNotEqual(path_class([f])[0], "R4")
+
+    def test_turkish_folders_for_sensitive_areas(self):
+        for f in ["odeme/a.py", "src/ödeme/a.py", "ÖDEME/a.py", "o\u0308deme/a.py", "faturalar/a.py", "kimlik/giris.py",
+                  "giriş/form.ts", "oturum/a.ts", "yetkilendirme/a.py", "veritabanı/goc.sql", "altyapı/main.tf"]:
+            with self.subTest(f=f):
+                self.assertEqual(path_class([f]), ("R3", 0.70))
+        for f in ["kurumsal-kimlik/logo.svg", "görüş/a.txt", "yetkinlik/a.md"]:
+            with self.subTest(f=f):
+                self.assertEqual(path_class([f]), ("R1", 0.20))
+
     def test_no_test_penalty_only_for_code(self):
         docs_only = exposure(PullRequestChange(["README.md"], 10))
         code_no_test = exposure(PullRequestChange(["src/a.py"], 10))

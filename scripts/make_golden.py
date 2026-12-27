@@ -54,6 +54,10 @@ CHANGES = [
     ("other_ci_config", [".gitlab-ci.yml"], 20, []),
     ("private_key", ["deploy/id_rsa"], 30, []),
     ("disguised_workflow_path", ["src/../.github//workflows/x.yml"], 5, []),
+    ("turkish_password_file", ["config/\u015eIFRE.json"], 3, []),
+    ("turkish_payment_folder", ["src/\u00f6deme/tahsilat.py"], 40, []),
+    ("plain_password_file", ["config/passwords.txt"], 3, []),
+    ("password_reset_code", ["src/sifre_sifirla.py"], 40, []),
 ]
 
 

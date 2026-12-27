@@ -495,7 +495,8 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--include-archived", action="store_true")
     sc.add_argument("--include-forks", action="store_true")
     sc.add_argument("--days", type=int, default=DEFAULT_DAYS, help=f"pull-request lookback in days (default {DEFAULT_DAYS})")
-    sc.add_argument("--hold-back", type=int, default=DEFAULT_HOLD_BACK)
+    sc.add_argument("--hold-back", type=int, default=0,
+                    help="most recent days left out (default 0: a scan looks for agents, it does not measure them)")
     sc.add_argument("--agent-keys", default=",".join(DEFAULT_AGENT_KEYS))
     sc.add_argument("--lang", default="tr", help=f"languages, comma-separated: {', '.join(LANGS)} (default tr)")
     sc.add_argument("--format", choices=["markdown", "json"], default="markdown")

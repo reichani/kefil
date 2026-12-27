@@ -10,8 +10,10 @@ Two layers:
 from __future__ import annotations
 
 import fnmatch
+import functools
 import posixpath
 import math
+import unicodedata
 from dataclasses import dataclass, field
 
 # ---------------------------------------------------------------------------
@@ -50,16 +52,30 @@ DECISION_BY_RATING = {
 }
 
 # Path risk classes -> LGD. First match wins; order from most to least severe.
-# R4 paths block agent changes outright (see evaluate_pr).
+# R4 paths block agent changes outright (see evaluate_pr). "{a,b}" in a pattern
+# stands for either alternative. Names are matched after _normalize, which drops
+# accents, so "sifre" also covers "şifre" and "ŞİFRE".
+SECRET_DATA_FILE = "{txt,json,yaml,yml,toml,ini,cfg,conf,properties,csv,xls,xlsx}"
 DEFAULT_PATH_CLASSES = [
     ("R4", 0.90, [".github/workflows/*", ".github/actions/*", ".github/codeowners", "codeowners",
                   "docs/codeowners", ".github/dependabot.yml", ".github/dependabot.yaml",
                   ".gitlab-ci.yml", ".gitlab/*", ".circleci/*", "jenkinsfile", "*/jenkinsfile",
                   "*.env", ".env.*", "*/.env.*", "*secret*", "*credential*",
                   "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*/id_rsa*", "id_ed25519*", "*/id_ed25519*",
-                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc"]),
+                  ".npmrc", "*/.npmrc", ".pypirc", "*/.pypirc", ".netrc", "*/.netrc",
+                  "{,*/}{.htpasswd,id_ecdsa,id_dsa}", "*.{jks,keystore,kdbx,ppk,tfstate}", "*firebase-adminsdk*.json",
+                  "*{service-account,service_account}*.json",
+                  # Whole file names, so code and texts about passwords (reset_password.py) are not blocked.
+                  "{,*/}{password,passwd,api-key,api_key,apikey,sifre,parola,gizli}." + SECRET_DATA_FILE,
+                  "*{passwords,api-keys,api_keys,apikeys,sifreler,sifreleri,parolalar,parolalari}." + SECRET_DATA_FILE,
+                  "*{gizli-anahtar,gizli_anahtar,api-anahtar,api_anahtar,kimlik-bilgi,kimlik_bilgi}*." + SECRET_DATA_FILE,
+                  "{,*/}{gizli,sifreler,parolalar}/*"]),
     ("R3", 0.70, ["auth/*", "*/auth/*", "payments/*", "*/payments/*", "billing/*", "*/billing/*",
-                  "migrations/*", "*/migrations/*", "infra/*", "*/infra/*"]),
+                  "migrations/*", "*/migrations/*", "infra/*", "*/infra/*",
+                  # Turkish folder names for the same areas: sign-in, payments, database, infrastructure.
+                  "{,*/}{giris,kimlik,kimlik-dogrulama,kimlik_dogrulama,oturum,yetki,yetkilendirme}/*",
+                  "{,*/}{odeme,odemeler,fatura,faturalar,faturalama,tahsilat}/*",
+                  "{,*/}{veritabani,goc,gocler,altyapi}/*"]),
     ("R2", 0.45, ["src/*", "lib/*", "app/*", "api/*", "*/api/*", "package.json", "requirements*.txt",
                   "pyproject.toml", "go.mod", "Cargo.toml", "*.lock"]),
     ("R1", 0.20, ["*"]),
@@ -258,15 +274,30 @@ def rate_channel(h: ChannelHistory, quality: DataQuality | None = None) -> Chann
 
 def _normalize(path: str) -> str:
     """Repository-relative, lower-case path with "./", "..", repeated and back slashes resolved,
-    so that ".github//workflows/x.yml" or "src/../.env" cannot slip past a pattern."""
+    so that ".github//workflows/x.yml" or "src/../.env" cannot slip past a pattern.
+    Accents are dropped and the Turkish dotless i becomes i ("ödeme" and "ODEME" are
+    "odeme"), so one pattern covers every spelling and both Unicode forms of a name."""
     p = path.replace("\\", "/").lstrip("/")
     p = posixpath.normpath(p) if p else p
-    return "" if p == "." else p.lower()
+    if p in ("", "."):
+        return ""
+    p = unicodedata.normalize("NFD", p.lower())
+    return "".join(c for c in p if not "\u0300" <= c <= "\u036f").replace("\u0131", "i")
+
+
+@functools.lru_cache(maxsize=None)
+def _expand(pattern: str) -> tuple[str, ...]:
+    """"{a,b}.{x,y}" -> "a.x", "a.y", "b.x", "b.y". Braces do not nest."""
+    start, end = pattern.find("{"), pattern.find("}")
+    if start < 0 or end < start:
+        return (pattern,)
+    return tuple(pattern[:start] + alt + rest
+                 for alt in pattern[start + 1:end].split(",") for rest in _expand(pattern[end + 1:]))
 
 
 def _match(path: str, patterns: list[str]) -> bool:
     p = _normalize(path)
-    return any(fnmatch.fnmatch(p, pat.lower()) for pat in patterns)
+    return any(fnmatch.fnmatchcase(p, one) for pat in patterns for one in _expand(pat.lower()))
 
 
 def path_class(files: list[str], classes=DEFAULT_PATH_CLASSES) -> tuple[str, float]:

@@ -385,7 +385,15 @@
      ".pypirc",
      "*/.pypirc",
      ".netrc",
-     "*/.netrc"
+     "*/.netrc",
+     "{,*/}{.htpasswd,id_ecdsa,id_dsa}",
+     "*.{jks,keystore,kdbx,ppk,tfstate}",
+     "*firebase-adminsdk*.json",
+     "*{service-account,service_account}*.json",
+     "{,*/}{password,passwd,api-key,api_key,apikey,sifre,parola,gizli}.{txt,json,yaml,yml,toml,ini,cfg,conf,properties,csv,xls,xlsx}",
+     "*{passwords,api-keys,api_keys,apikeys,sifreler,sifreleri,parolalar,parolalari}.{txt,json,yaml,yml,toml,ini,cfg,conf,properties,csv,xls,xlsx}",
+     "*{gizli-anahtar,gizli_anahtar,api-anahtar,api_anahtar,kimlik-bilgi,kimlik_bilgi}*.{txt,json,yaml,yml,toml,ini,cfg,conf,properties,csv,xls,xlsx}",
+     "{,*/}{gizli,sifreler,parolalar}/*"
     ]
    ],
    [
@@ -401,7 +409,10 @@
      "migrations/*",
      "*/migrations/*",
      "infra/*",
-     "*/infra/*"
+     "*/infra/*",
+     "{,*/}{giris,kimlik,kimlik-dogrulama,kimlik_dogrulama,oturum,yetki,yetkilendirme}/*",
+     "{,*/}{odeme,odemeler,fatura,faturalar,faturalama,tahsilat}/*",
+     "{,*/}{veritabani,goc,gocler,altyapi}/*"
     ]
    ],
    [
@@ -840,6 +851,78 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "channel has 0 closed PRs (< 30); not rated"
+   ]
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    0,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.9938441703,
+   "rating": "NR",
+   "reasons": [
+    "channel has 0 closed PRs (< 30); not rated"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "HUMAN_REVIEW_REQUIRED",
    "ead": 0.1428571657,
@@ -1182,6 +1265,78 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "channel has 1 closed PRs (< 30); not rated"
+   ]
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    1,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.7714801862,
+   "rating": "NR",
+   "reasons": [
+    "channel has 1 closed PRs (< 30); not rated"
+   ]
+  },
+  {
    "change": "docs_only",
    "decision": "HUMAN_REVIEW_REQUIRED",
    "ead": 0.1428571657,
@@ -1521,6 +1676,78 @@
    "rating": "NR",
    "reasons": [
     "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "channel has 29 closed PRs (< 30); not rated"
+   ]
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "HUMAN_REVIEW_REQUIRED",
+   "ead": 0.3692688798,
+   "expected_loss": null,
+   "history": [
+    29,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.0635512605,
+   "rating": "NR",
+   "reasons": [
+    "channel has 29 closed PRs (< 30); not rated"
    ]
   },
   {
@@ -1848,6 +2075,74 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0119691907,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0159013484,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0064326855,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0102222954,
+   "history": [
+    30,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.0615167246,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -2170,6 +2465,74 @@
    "reasons": [
     "agent change touches R4 paths"
    ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0504598786,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0670371228,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0271190039,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0430952932,
+   "history": [
+    30,
+    3,
+    1
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.2593430519,
+   "rating": "A",
+   "reasons": []
   },
   {
    "change": "docs_only",
@@ -2496,6 +2859,74 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0182172504,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.024202041,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AA",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0097906237,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0155584549,
+   "history": [
+    40,
+    1,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.093629185,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -2818,6 +3249,74 @@
    "reasons": [
     "agent change touches R4 paths"
    ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0831055797,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.1104076963,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0446640103,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0709763762,
+   "history": [
+    40,
+    8,
+    4
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.4271285479,
+   "rating": "BBB",
+   "reasons": []
   },
   {
    "change": "docs_only",
@@ -3144,6 +3643,74 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0385198829,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0511745608,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "A",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0207020089,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0328979319,
+   "history": [
+    60,
+    6,
+    1
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.1979763782,
+   "rating": "AA",
+   "reasons": []
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -3466,6 +4033,74 @@
    "reasons": [
     "agent change touches R4 paths"
    ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0036922965,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0049053018,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0019843766,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0031534083,
+   "history": [
+    100,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.0189768877,
+   "rating": "AAA",
+   "reasons": []
   },
   {
    "change": "docs_only",
@@ -3792,6 +4427,74 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0305744588,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.04061888,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "A",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0164318443,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0261121371,
+   "history": [
+    139,
+    13,
+    2
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.1571401615,
+   "rating": "AA",
+   "reasons": []
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -4114,6 +4817,74 @@
    "reasons": [
     "agent change touches R4 paths"
    ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0168054356,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0223264122,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AA",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0090318623,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0143526936,
+   "history": [
+    200,
+    10,
+    1
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.0863730369,
+   "rating": "AAA",
+   "reasons": []
   },
   {
    "change": "docs_only",
@@ -4440,6 +5211,74 @@
    ]
   },
   {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0007456192,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0009905724,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0004007233,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "LIGHT_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0006367966,
+   "history": [
+    500,
+    0,
+    0
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.0038321764,
+   "rating": "AAA",
+   "reasons": []
+  },
+  {
    "change": "docs_only",
    "decision": "LIGHT_REVIEW",
    "ead": 0.1428571657,
@@ -4762,6 +5601,74 @@
    "reasons": [
     "agent change touches R4 paths"
    ]
+  },
+  {
+   "change": "turkish_password_file",
+   "decision": "BLOCK",
+   "ead": 0.2161867508,
+   "expected_loss": 0.0571184229,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "turkish_payment_folder",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0758831539,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.7,
+   "path_class": "R3",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "BBB",
+   "reasons": []
+  },
+  {
+   "change": "plain_password_file",
+   "decision": "BLOCK",
+   "ead": 0.1161867508,
+   "expected_loss": 0.0306975518,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.9,
+   "path_class": "R4",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "AA",
+   "reasons": [
+    "agent change touches R4 paths"
+   ]
+  },
+  {
+   "change": "password_reset_code",
+   "decision": "STANDARD_REVIEW",
+   "ead": 0.3692688798,
+   "expected_loss": 0.0487820275,
+   "history": [
+    1000,
+    250,
+    20
+   ],
+   "lgd": 0.45,
+   "path_class": "R2",
+   "pd_fail_upper95": 0.2935652353,
+   "rating": "A",
+   "reasons": []
   }
  ],
  "quality": [

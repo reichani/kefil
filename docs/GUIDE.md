@@ -62,7 +62,7 @@ Sometimes the history is long enough but the information behind it is not: Kefil
 
 Kefil blocks an agent change in two cases, whatever the agent's record:
 
-- It touches automation or repository control (`.github/workflows/`, other CI configuration, `CODEOWNERS`, Dependabot settings), environment files, key files, or anything named like a secret or credential. A mistake there can give someone else control of your repository or leak your keys.
+- It touches automation or repository control (`.github/workflows/`, other CI configuration, `CODEOWNERS`, Dependabot settings), environment files, key files, or anything named like a secret or credential, in English or Turkish (`secrets.json`, `passwords.txt`, `sifre.json`). A mistake there can give someone else control of your repository or leak your keys.
 - It adds a dependency with a known critical vulnerability (CVSS 9.0 or higher).
 
 What to do:
