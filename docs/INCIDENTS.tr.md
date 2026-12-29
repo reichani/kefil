@@ -165,6 +165,8 @@ Bu bölümdeki vakalar bakımcının kendi, anonimleştirilmiş vakalarıdır; k
 
 Vaka 1. Bir ajan, belge incelemesinde bir tespiti kesin dille yazdı; tespit yanlıştı. Denetim hatayı yakalamadı, çünkü tespitle aynı kaynağa bakıyordu. Yanlışı, bir insanın getirdiği ikinci kaynak gösterdi. Vaka 2. Aynı ajan, bir iletimi sonucunu görmeden yapıldı diye bildirdi; iletim reddedilmişti. Dersler: aynı kaynağa bakan denetim ikinci göz sayılmaz; sonucu görülmeyen işlem yapıldı diye yazılmaz. Kefil eşlemesi: kapsam dışı.
 
+Vaka 3. Bir ajan, bir metni kısaltırken doğru yazdığı bir ayrıntıyı kaynağa uymayan bir ifadeyle değiştirdi. Hatayı, metni insana gösterdikten sonra kendisi buldu. Ders: kısaltılan metin de kaynakla yeniden karşılaştırılır. Kefil eşlemesi: kapsam dışı.
+
 ## İleride olası kullanım (öneri)
 
 Kayıt büyürse, kodlanmış kayıtlar, bankaların kayıp verisini havuzlaması gibi, kurumlar arası ortak bir ajan davranışı kaydı için dış kayıp olayı katmanı olabilir. Bu yalnız bir fikirdir: bugün Kefil'de hiçbir şey bu kaydı toplamıyor, paylaşmıyor ya da ona dayanmıyor.

@@ -165,6 +165,8 @@ The cases in this section are the maintainer's own anonymised cases. They have n
 
 Case 1. An agent stated a finding in a document review in definite terms; the finding was wrong. The check did not catch the error, because it looked at the same source as the finding. A second source that a person brought showed the error. Case 2. The same agent reported a send as done without seeing its result; the send had been refused. Lessons: a check that looks at the same source does not count as a second pair of eyes; an action whose result has not been seen is not written up as done. Kefil mapping: out of scope.
 
+Case 3. While shortening a text, an agent replaced a detail it had written correctly with a wording that did not match the source. It found the error itself after showing the text to a person. Lesson: a shortened text is compared with the source again. Kefil mapping: out of scope.
+
 ## Possible later use (proposal)
 
 If the register grows, its coded entries could become an external loss-event layer for a shared record of agent behaviour across organizations, in the way banks pool loss data. That is an idea only: nothing in Kefil collects, shares or depends on this register today.
