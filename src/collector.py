@@ -38,6 +38,12 @@ REVERT_COMMIT_RE = re.compile(r"^[ \t]*This reverts commit [0-9a-f]{7,40}\b", re
 REF_RE = re.compile(r"(?:\b([\w.-]+/[\w.-]+))?#(\d+)\b")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
 NAME_MAX = 64
+# How a pull request says that it closed for another reason than a defect, or that
+# it replaces an earlier one (docs/COLLECTOR.md, Shown beside the counts).
+DUPLICATE_KEYS = r"duplicate of\b|kopyası[ \t]*:"
+SUPERSEDED_KEYS = r"(?:superseded|replaced) by\b|yerine geçen[ \t]*:"
+SUPERSEDES_KEYS = r"(?:supersedes|replaces)\b|yerini aldığı[ \t]*:"
+CLOSE_LABELS = {"duplicate": "duplicate", "kopya": "duplicate", "superseded": "superseded"}
 
 
 # ---------------------------------------------------------------------------
@@ -136,6 +142,49 @@ def parse_causes(body: str | None, cause_keys=DEFAULT_CAUSE_KEYS, repo: str | No
     return found
 
 
+def _line_refs(body: str, keys: str, repo: str | None) -> set[int]:
+    """Pull requests of this repository named right after `keys` at the start of a line."""
+    found: set[int] = set()
+    for m in re.finditer(rf"^[ \t>*_-]*(?:{keys})[*_:]*[ \t]*((?:[\w.-]+/[\w.-]+)?#\d+)",
+                         _without_code_blocks(body), flags=re.I | re.M):
+        qualifier, number = REF_RE.search(m.group(1)).groups()
+        if not qualifier or (repo is not None and qualifier.lower() == repo.lower()):
+            found.add(int(number))
+    return found
+
+
+def close_reason(p: dict, replaced: set[int], repo: str | None = None) -> str | None:
+    """"duplicate", "superseded" or None (no reason recorded) for a pull request
+    closed without merging: its own label or line, or a merged pull request that
+    says it replaces this one. Declared, not verified."""
+    declared = {CLOSE_LABELS.get(re.split(r"[:/]", l)[-1].strip().lower()) for l in p["labels"]}
+    if "duplicate" in declared or _line_refs(p["body"], DUPLICATE_KEYS, repo) - {p["number"]}:
+        return "duplicate"
+    if ("superseded" in declared or p["number"] in replaced
+            or _line_refs(p["body"], SUPERSEDED_KEYS, repo) - {p["number"]}):
+        return "superseded"
+    return None
+
+
+def reached_default(p: dict, merged_from: dict[str, list[dict]]) -> bool | None:
+    """Whether a merged pull request reached the default branch: directly, or because
+    the branch it was merged into was itself merged later, over any number of steps.
+    None if its target branch is not in the data. `merged_from` lists the merged
+    pull requests by head branch."""
+    if not p["base"] or not p["default"]:
+        return None
+    todo, seen = [p], {p["number"]}
+    while todo:
+        q = todo.pop()
+        if q["base"] == q["default"]:
+            return True
+        for later in merged_from.get(q["base"], ()):
+            if later["number"] not in seen and later["merged_at"] >= q["merged_at"]:
+                seen.add(later["number"])
+                todo.append(later)
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Counting
 # ---------------------------------------------------------------------------
@@ -170,6 +219,11 @@ class ChannelCounts:
     caught: int = 0
     escaped: int = 0
     escaped_numbers: list[int] = field(default_factory=list)
+    # Shown beside the counts, never an input to the engine (docs/COLLECTOR.md).
+    caught_duplicate: int = 0         # part of caught
+    caught_superseded: int = 0        # part of caught
+    merged_target_unknown: int = 0    # part of merged: the data does not name the target branch
+    off_default_numbers: list[int] = field(default_factory=list)  # merged, not seen on the default branch
 
     def history(self) -> ChannelHistory:
         return ChannelHistory(self.closed, self.caught, self.escaped)
@@ -189,13 +243,19 @@ class Collection:
 def _norm(pr: dict) -> dict:
     labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
     user = pr.get("user") or {}
+    head, base = pr.get("head") or {}, pr.get("base") or {}
+    base_repo = base.get("repo") or {}
     return {
         "number": int(pr["number"]),
         "title": pr.get("title") or "",
         "body": pr.get("body") or "",
         "bot": user.get("type") == "Bot",
         "login": user.get("login") if user.get("type") == "Bot" else None,
-        "branch": ((pr.get("head") or {}).get("ref")) or "",
+        "branch": head.get("ref") or "",
+        "base": base.get("ref"),
+        "default": base_repo.get("default_branch"),
+        # A fork's branch can carry the same name as one in this repository.
+        "same_repo": (head.get("repo") or {}).get("full_name") == base_repo.get("full_name"),
         "labels": labels,
         "closed_at": parse_time(pr.get("closed_at")),
         "merged_at": parse_time(pr.get("merged_at")),
@@ -244,6 +304,14 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
             if parse_causes(p["body"], cause_keys, repo) - {p["number"]}:
                 fixes_linked += 1
 
+    # Shown beside the counts only (close_reason, reached_default).
+    merged = [p for p in items if p["merged_at"] is not None]
+    replaced = {n for p in merged for n in _line_refs(p["body"], SUPERSEDES_KEYS, repo) - {p["number"]}}
+    merged_from: dict[str, list[dict]] = {}
+    for p in merged:
+        if p["same_repo"] and p["branch"]:
+            merged_from.setdefault(p["branch"], []).append(p)
+
     channels: dict[str, ChannelCounts] = {}
     observations: dict[str, list[tuple[datetime, bool, bool]]] = {}
     unattributed = units_total = 0
@@ -277,6 +345,15 @@ def count_channels(prs, window: Window, agent_keys=DEFAULT_AGENT_KEYS,
         elif p["number"] in escaped_numbers:
             c.escaped += 1
             c.escaped_numbers.append(p["number"])
+        if caught:
+            reason = close_reason(p, replaced, repo)
+            c.caught_duplicate += reason == "duplicate"
+            c.caught_superseded += reason == "superseded"
+        else:
+            reached = reached_default(p, merged_from)
+            c.merged_target_unknown += reached is None
+            if reached is False:
+                c.off_default_numbers.append(p["number"])
     quality = DataQuality(
         window_days=(window.end - window.start).days,
         units_total=units_total, units_attributed=units_total - unattributed,

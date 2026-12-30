@@ -55,6 +55,11 @@ TEXT = {
         "what": "{closed} işten {caught} tanesi incelemede durduruldu, birleşen {merged} işten {escaped} tanesi sonradan düzeltildi.",
         "what.bound": " Temkinli tahminle birleşen her 100 işten en fazla {up} tanesi sonradan düzeltme isteyebilir.",
         "what.short": " Güvenilir bir tahmin için {more} iş daha gerekiyor; o zamana kadar her işine bir kişi bakmalı.",
+        "beside.h": "**Nota katılmayan ayrımlar** (yalnız bilgi). Kopya iş bugün durdurulan, ana dala ulaşmayan iş ise başarılı sayılıyor; aşağıdaki sayılar dereceyi, sınırları ve kararları değiştirmez:",
+        "beside.caught": "Durdurulan iş {caught}: kopya işaretli {dup}, yerine başkası geçmiş {sup}, nedeni yazmayan {rest}.",
+        "beside.off": "Birleşen iş {merged}: ana dala ulaştığı görülmeyen {n} ({items}). Kaybolmuş mu, sırada mı, bilerek mi başka dalda, bakın.",
+        "beside.off0": "Birleşen iş {merged}: ana dala ulaştığı görülmeyen 0.",
+        "beside.unknown": "Hangi dala birleştiği veride olmayan iş: {n}; bunlar ölçülmedi.",
         "todo.h": "3. Sizden beklenenler",
         "todo.none": "Bu hafta sizden beklenen bir şey yok.",
         "todo.unmapped": "Şu işler hiçbir ajana bağlanamadı: {items}. Bir ajanın işiyse haritaya ekleyin, kişilerin işiyse `not_agents` listesine yazın. Önerilen ekleme aşağıda.",
@@ -102,6 +107,11 @@ TEXT = {
         "what": "Of {closed} units, {caught} were stopped in review; of {merged} merged, {escaped} needed a fix later.",
         "what.bound": " Prudently, at most {up} in every 100 merged units may need a fix later.",
         "what.short": " {more} more units are needed for a reliable estimate; until then a person should check every one.",
+        "beside.h": "**Beside the grade** (for information). Today a duplicate counts as stopped, and work that never reached the default branch counts as successful; the numbers below do not change ratings, bounds or decisions:",
+        "beside.caught": "Stopped units {caught}: marked as duplicate {dup}, replaced by other work {sup}, no reason given {rest}.",
+        "beside.off": "Merged units {merged}: not seen on the default branch {n} ({items}). Check whether they were lost, are still waiting, or stayed on another branch on purpose.",
+        "beside.off0": "Merged units {merged}: not seen on the default branch 0.",
+        "beside.unknown": "Units whose target branch is not in the data: {n}; these were not measured.",
         "todo.h": "3. What needs your decision",
         "todo.none": "Nothing needs your decision this week.",
         "todo.unmapped": "This work could not be tied to any agent: {items}. If it is an agent's work, add it to the map; if it is people's work, list it under `not_agents`. A suggested addition is below.",
@@ -143,6 +153,31 @@ def _names(items, lang: str) -> str:
     if len(items) > MAX_LIST:
         shown += " " + TEXT[lang]["more"].format(n=len(items) - MAX_LIST)
     return shown
+
+
+def beside_the_grade(channels, lang: str) -> list[str]:
+    """What the grade counts without telling it apart: declared duplicates and
+    replaced work among the stopped units, and merged work not seen on the default
+    branch (docs/COLLECTOR.md, Shown beside the counts). Never a rating input."""
+    t = TEXT[lang]
+    out = [t["beside.h"]]
+    for name, c in channels.items():
+        merged, off, parts = c.closed - c.caught, c.off_default_numbers, []
+        if c.caught:
+            parts.append(t["beside.caught"].format(
+                caught=c.caught, dup=c.caught_duplicate, sup=c.caught_superseded,
+                rest=c.caught - c.caught_duplicate - c.caught_superseded))
+        if off:
+            shown = ", ".join(f"#{n}" for n in off[:MAX_LIST])
+            if len(off) > MAX_LIST:
+                shown += " " + t["more"].format(n=len(off) - MAX_LIST)
+            parts.append(t["beside.off"].format(merged=merged, n=len(off), items=shown))
+        elif merged > c.merged_target_unknown:
+            parts.append(t["beside.off0"].format(merged=merged))
+        if c.merged_target_unknown:
+            parts.append(t["beside.unknown"].format(n=c.merged_target_unknown))
+        out.append(f"- `{name}`: {' '.join(parts)}")
+    return out
 
 
 def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hold_back: int,
@@ -227,6 +262,8 @@ def build(repo: str, collection, analysis: MapAnalysis, agent_map: AgentMap, hol
     for name in names:
         out.append(f"- `{name}`: {describe(readiness(collection, name, hold_back), lang)}")
     out += ["", describe_quality(q, lang)]
+    if collection.channels:
+        out += [""] + beside_the_grade(collection.channels, lang)
 
     # 3. Decisions
     out += ["", f"### {t['todo.h']}", ""]

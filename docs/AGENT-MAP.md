@@ -75,12 +75,12 @@ It never fails: the exit code is 0 for every finding, and an invalid map file is
 `python src/kefil_cli.py report --repo owner/name --lang tr,en [--post]` writes one Markdown page for the person who answers for the agents:
 
 1. **Who worked**: the map, one row per agent.
-2. **How far each agent can be trusted**, in sentences: how many units were stopped in review and how many needed a fix later. For an agent with a rating, the prudent bound: at most so many in every 100 merged units may need a fix later (the 95% upper bound of PD escape). An agent with fewer than 30 units gets no estimate, only how many more units are needed. If information is missing, no agent gets an estimate and section 3 says what is missing.
+2. **How far each agent can be trusted**, in sentences: how many units were stopped in review and how many needed a fix later. For an agent with a rating, the prudent bound: at most so many in every 100 merged units may need a fix later (the 95% upper bound of PD escape). An agent with fewer than 30 units gets no estimate, only how many more units are needed. If information is missing, no agent gets an estimate and section 3 says what is missing. Below the table, a part headed "Beside the grade" says how many stopped units are marked as duplicates or as replaced, and which merged units were not seen reaching the default branch ([COLLECTOR.md](COLLECTOR.md#shown-beside-the-counts)). It is information only and changes no estimate.
 3. **What needs your decision**: missing information, unmapped work, work that fell to the default agent, agents without an owner, idle agents, and agents with at least 10 units none of which was stopped (the agent may be very good, or no one may be looking).
 
 The numbers behind every sentence are in a collapsed section at the end. With `--post`, the report is written to one open issue, found by a hidden marker and edited in place each week; earlier weeks stay in the issue's history. This needs `issues: write`.
 
-The report contains agent names, counts, dates and the owners written in the map. It contains no pull-request titles, descriptions or diffs, and it stays in the repository that runs it ([DATA-BOUNDARY.md](DATA-BOUNDARY.md)).
+The report contains agent names, counts, dates, the owners written in the map and the numbers of merged pull requests not seen on the default branch. It contains no pull-request titles, descriptions or diffs, and it stays in the repository that runs it ([DATA-BOUNDARY.md](DATA-BOUNDARY.md)).
 
 ## Scanning repositories
 
