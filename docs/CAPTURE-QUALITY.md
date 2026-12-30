@@ -8,7 +8,7 @@ Status: proposal, written 11 December 2026. Stages A1 to A3 below need the maint
 
 - **Escapes are undercounted.** A fix that names nothing is invisible ([COLLECTOR.md](COLLECTOR.md#not-yet-collected)). In participant 01, four of the six escapes the organization knew about left no reference a pull-request scan could find ([data/participants/p01](../data/participants/p01/README.md)).
 - **Escape signals can be wrong.** On AIDev, a precision check of the broad title-matching proxy found 44% to 66% precision on a uniform sample ([benchmarks/aidev](../benchmarks/aidev/README.md)).
-- **Caught is overcounted.** Every pull request closed without merging counts as caught, including duplicates and superseded work.
+- **Caught is overcounted.** Every pull request closed without merging counts as caught, including duplicates and superseded work. Those that declare it are shown separately, without changing the count ([COLLECTOR.md](COLLECTOR.md#shown-beside-the-counts)); ψ below measures the rest.
 - **The 95% upper bound covers sampling error only.** It does not cover the errors above, so it can look safer than it is.
 
 ## Three questions, kept apart

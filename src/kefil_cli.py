@@ -89,6 +89,9 @@ def _channel_rows(collection, hold_back=DEFAULT_HOLD_BACK, mapped=()) -> list[di
             "rated": r.rated,
             "gaps": ",".join(r.gaps),
             **readiness(collection, name, hold_back),
+            # Beside the counts, not in the rating (docs/COLLECTOR.md).
+            "caught_duplicate": c.caught_duplicate, "caught_superseded": c.caught_superseded,
+            "merged_off_default": len(c.off_default_numbers), "merged_target_unknown": c.merged_target_unknown,
         })
     return rows
 
@@ -257,6 +260,8 @@ def cmd_channels(args, gh_factory) -> int:
         print("\nEarly evidence (includes held-back PRs; late fixes may not yet be visible):")
         for r in rows:
             print(f"- `{r['channel']}`: {describe(r, 'en')}")
+        if col.channels:
+            print("\n" + "\n".join(report_mod.beside_the_grade(col.channels, "en")))
     q = col.quality
     print(f"\nClosed without an agent line, label or bot account (unattributed): {col.unattributed_closed} of {q.units_total}")
     print(f"Fixes and reverts merged in the window linked to a cause: {q.fixes_linked} of {q.fixes_total}")

@@ -46,6 +46,25 @@ A cause counts only if:
 
 An escape belongs to the channel that introduced the defect, not to the channel that fixed it, and is counted once however many fixes name it. These rules keep the engine's invariants: `caught ≤ closed` and `escaped ≤ merged`.
 
+## Shown beside the counts
+
+Two things are inside the counts above without being told apart. The weekly report and `channels` show them separately, for the same window. **They change nothing else**: closed, caught, escaped, PD, the rating and the decision are computed as before.
+
+| Shown | Part of | Rule |
+|---|---|---|
+| Duplicate | caught | Closed without merging, with a label `duplicate` or `kopya`, or a line `Duplicate of #NNN` or `Kopyası: #NNN` in its description |
+| Replaced | caught | Closed without merging, not marked as a duplicate, with a label `superseded`; or a line `Superseded by #NNN`, `Replaced by #NNN` or `Yerine geçen: #NNN` in its description; or named by a **merged** pull request on a line `Supersedes #NNN`, `Replaces #NNN` or `Yerini aldığı: #NNN` |
+| Not seen on the default branch | merged | Merged into another branch, and no later merged pull request took that branch, directly or over further branches, into the default branch |
+| Target branch unknown | merged | The data does not name the target or the default branch (for example an `--input` file with few fields). Not measured, rather than assumed to be fine |
+
+A label with a prefix counts by its last part (`status: duplicate`). References follow the rules of cause lines: other repositories, fenced code blocks and the pull request itself are ignored. `channels --format json` and `csv` give the counts per channel as `caught_duplicate`, `caught_superseded`, `merged_off_default` and `merged_target_unknown`; the report also names the pull requests not seen on the default branch, so that a person can look at them.
+
+What these counts cannot tell:
+
+- They are declarations, not findings. A duplicate nobody marked stays in "no reason", a closing comment is not read, and a wrong mark is not noticed. An agent could mark its rejected work as duplicate, which is one reason why nothing is subtracted from caught.
+- Replaced is not the same as harmless. If the first attempt was wrong, its replacement is a real catch ([CAPTURE-QUALITY.md](CAPTURE-QUALITY.md#reference-standard-what-counts-as-an-escape)).
+- Not seen is not lost. The branch may still be waiting for its own merge, or be a release branch on purpose. Work that reached the default branch by a direct push, or before the default branch was renamed, is not recognised either.
+
 ## Data sufficiency
 
 The collector also measures the inputs of the engine's data-sufficiency check ([RISK-ENGINE.md](RISK-ENGINE.md#data-sufficiency)), for the whole repository in the window, and passes them to the engine:
@@ -90,4 +109,4 @@ The comment's header line says how many new dependency versions were checked and
 
 ## Data boundary
 
-The collector reads titles, descriptions and file paths inside the environment where it runs (your machine or your repository's own workflow) and outputs only counts, rates, and the comment on your own pull request. Nothing is sent anywhere else. Only the aggregate table may be shared with this repository, as described in [DATA-BOUNDARY.md](DATA-BOUNDARY.md).
+The collector reads titles, descriptions and file paths inside the environment where it runs (your machine or your repository's own workflow) and outputs only counts, rates, the comment on your own pull request, and in your own weekly report the numbers of merged pull requests not seen on the default branch. Nothing is sent anywhere else. Only the aggregate table may be shared with this repository, as described in [DATA-BOUNDARY.md](DATA-BOUNDARY.md).
