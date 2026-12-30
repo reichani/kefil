@@ -65,6 +65,8 @@ If a share falls below its threshold, no channel is rated (NR) and the comment s
 3. Its changed files and lines (additions plus deletions) form the change. A renamed file counts once; when its old path is in a more severe class than its new one, the old path is used, so a rename cannot lower the severity.
 4. The engine evaluates the change; the plain-language comment is printed, written to the job summary in GitHub Actions and, with `--post`, posted on the pull request. Kefil edits its own earlier comment (found by a hidden marker) instead of adding a new one each time.
 
+`--format json` prints the result as one JSON object with a fixed shape instead of the comment, also when the pull request is skipped or the run fails ([PR-JSON.md](PR-JSON.md)). Nothing else changes.
+
 `--fail-on` turns decisions into a failing exit code (`block`: BLOCK; `strict`: BLOCK or STRICT_HUMAN_GATE). The default is `never`: Kefil is advisory, and the first four weeks are meant to be advisory (RISK-ENGINE.md, Decisions).
 
 If the comment cannot be written (for example, pull requests from forks get a read-only token), Kefil prints a warning and the result stays in the job summary; the check does not fail because of it.
