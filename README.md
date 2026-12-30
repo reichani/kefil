@@ -163,7 +163,7 @@ This prints, for each agent channel over the last 90 days (the newest 7 left out
 python3 kefil/src/kefil_cli.py pr --repo your-org/your-repo --number 42
 ```
 
-Add `--format json` or `--format csv` to `channels` for a table, `--agent-keys` and `--cause-keys` if your agents write the lines with other keywords (default `Agent,Ajan` and `Cause,Neden`), and `--help` for every option. `--input prs.json` reads the history from a JSON list of pull requests (GitHub API format) instead of the API; `--repo` is still required, and `pr` still reads the pull request being rated and its files from the API.
+Add `--format json` to `pr` for the result as one JSON object that another system can read ([docs/PR-JSON.md](docs/PR-JSON.md)), `--format json` or `--format csv` to `channels` for a table, `--agent-keys` and `--cause-keys` if your agents write the lines with other keywords (default `Agent,Ajan` and `Cause,Neden`), and `--help` for every option. `--input prs.json` reads the history from a JSON list of pull requests (GitHub API format) instead of the API; `--repo` is still required, and `pr` still reads the pull request being rated and its files from the API.
 
 **3. Comment on every agent pull request.** Copy [examples/workflows/kefil.yml](examples/workflows/kefil.yml) to `.github/workflows/kefil.yml` in your repository. From the next pull request on, Kefil comments with a review decision and keeps that one comment up to date as the pull request changes. It uses the workflow's own token, needs `pull-requests: write`, and does not fail checks (`fail-on: never`) until you choose `block` or `strict`; in that mode even a GitHub outage or rate limit only produces a warning. For pull requests from forks, which get a read-only token, the result is shown in the job summary instead of a comment. It uses the runner's Python 3.10 or later and installs Python 3.12 only if none is found (which then stays first on the job's PATH). If your organization allows only selected actions, add `reichani/kefil` to the allowed list. For production, pin `reichani/kefil@` to a full commit SHA.
 
@@ -236,6 +236,7 @@ Where things are:
 | `src/risk_engine.py` | The engine: channel layer (PD) and pull-request layer (EL, rating, decision). Defined in [docs/RISK-ENGINE.md](docs/RISK-ENGINE.md). |
 | `src/trailers.py` | Reads the agent and cause lines a team already writes (`Agent:`/`Ajan:`, `Cause:`/`Neden:`) and GitHub revert pull requests. |
 | `src/plain_language.py` | Plain-language explanation and pull-request comment, English and Turkish. |
+| `src/pr_json.py` | The result of `pr --format json`. Defined in [docs/PR-JSON.md](docs/PR-JSON.md). |
 | `src/osv.py` | Finds the dependencies a pull request adds (npm, PyPI) and their known vulnerabilities on OSV.dev. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md#dependency-vulnerabilities-srcosvpy). |
 | `src/collector.py` | Reads closed pull requests (GitHub API or a JSON file) and counts closed, caught and escaped per channel. Defined in [docs/COLLECTOR.md](docs/COLLECTOR.md). |
 | `src/kefil_cli.py` | Command line: `channels` (history per agent), `pr` (rate one pull request, optionally post the comment), `map` (which agents worked and what the map is missing), `report` (the weekly plain-language report) and `scan` (agent work across repositories). |

@@ -2,7 +2,7 @@
 """Kefil command line: rate the agents of a GitHub repository.
 
     python src/kefil_cli.py channels --repo owner/name
-    python src/kefil_cli.py pr --repo owner/name --number 42 [--post]
+    python src/kefil_cli.py pr --repo owner/name --number 42 [--post] [--format json]
     python src/kefil_cli.py map --repo owner/name
     python src/kefil_cli.py report --repo owner/name [--lang tr,en] [--post]
     python src/kefil_cli.py scan --owner NAME | --repos owner/a,owner/b
@@ -37,6 +37,7 @@ from collector import (DEFAULT_AGENT_KEYS, DEFAULT_CAUSE_KEYS, DEFAULT_DAYS, DEF
                        count_channels, parse_author)
 import osv as osv_mod  # noqa: E402
 from plain_language import MESSAGES, render_comment  # noqa: E402
+import pr_json  # noqa: E402
 import agent_map as amap  # noqa: E402
 import report as report_mod  # noqa: E402
 import scan as scan_mod  # noqa: E402
@@ -305,6 +306,23 @@ def _deps_text(deps) -> str:
     return text
 
 
+def _wants_pr_json(args) -> bool:
+    return args.command == "pr" and args.format == "json"
+
+
+def _print_pr_json(args, document: dict) -> None:
+    """`pr --format json` puts exactly one JSON object on stdout (docs/PR-JSON.md)."""
+    if not getattr(args, "json_printed", False):
+        args.json_printed = True
+        print(json.dumps(document, indent=2), flush=True)
+
+
+def _pr_error(args, code: str, message) -> None:
+    """The error as JSON, for callers that asked for it; the text on stderr stays as it is."""
+    if _wants_pr_json(args):
+        _print_pr_json(args, pr_json.error_document(args.repo, args.number, code, str(message)))
+
+
 def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     osv_factory = osv_factory or osv_mod.OSV
     langs = _langs(args.lang)              # reject bad input before any network call
@@ -316,15 +334,22 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
     labels = [l["name"] if isinstance(l, dict) else str(l) for l in pr.get("labels") or []]
     agent, human = parse_author(pr.get("body"), labels, agent_keys)
     agent_map = _load_map(args, gh_factory) if not human else amap.AgentMap()
+    how = None
     if agent is None and not human:
         login = (pr.get("user") or {}).get("login") if (pr.get("user") or {}).get("type") == "Bot" else None
-        agent, _how = agent_map.resolve((pr.get("head") or {}).get("ref"), login)
+        agent, how = agent_map.resolve((pr.get("head") or {}).get("ref"), login)
     agent = agent_map.canonical(agent)
+    head_sha = (pr.get("head") or {}).get("sha")
     status.end("identify")
     if agent is None:
         msg = (f"Pull request #{args.number} has no `{agent_keys[0]}: <name>` line, no `agent:<name>` label "
                f"and no entry in the agent map, so Kefil treats it as human work and does not rate it.")
-        print(msg)
+        if _wants_pr_json(args):
+            _print_pr_json(args, pr_json.skipped_document(
+                args.repo, args.number, head_sha,
+                "declared_human" if human else "not_agent_in_map" if how == "not-agent" else "no_agent_found"))
+        else:
+            print(msg)
         _write_summary(f"Kefil: {msg}")
         _write_outputs(decision="SKIPPED", rating="", agent="")
         status.outcome = "skipped"
@@ -394,7 +419,12 @@ def cmd_pr(args, gh_factory, osv_factory=None) -> int:
         for lang in langs)
     comment += "\n" + status.render(include_delivery=False)
     status.start("deliver")
-    print(comment)
+    if _wants_pr_json(args):
+        # status.outcome is the decision this run reports.
+        _print_pr_json(args, pr_json.result_document(args.repo, args.number, head_sha, agent, agent_map, window,
+                                                     history, change, result, status.outcome, col.quality, deps))
+    else:
+        print(comment)
     _write_summary(comment)
     _write_outputs(decision=result.decision, rating=result.rating, agent=agent)
 
@@ -518,6 +548,8 @@ def build_parser() -> argparse.ArgumentParser:
     common(pr)
     pr.add_argument("--number", type=int, required=True, help="pull request number")
     pr.add_argument("--lang", default="en", help=f"comment languages, comma-separated: {', '.join(LANGS)} (default en)")
+    pr.add_argument("--format", choices=["markdown", "json"], default="markdown",
+                    help="what to print: the comment (default) or one JSON object with a fixed shape (docs/PR-JSON.md)")
     pr.add_argument("--post", action="store_true", help="create or update Kefil's comment on the pull request")
     pr.add_argument("--live-progress", action="store_true", help="with --post, publish a separate run status comment")
     pr.add_argument("--fail-on", choices=list(FAIL_ON), default="never",
@@ -554,6 +586,7 @@ def main(argv=None, gh_factory=None, osv_factory=None) -> int:
         return cmd_channels(args, gh_factory)
     except APIError as e:
         failed = True
+        _pr_error(args, "github_error", e)
         if getattr(args, "soft_errors", False):
             # Advisory mode: GitHub being unavailable must not block anyone's pull request.
             print(f"::warning::kefil could not rate this pull request: {e}", file=sys.stderr)
@@ -564,13 +597,15 @@ def main(argv=None, gh_factory=None, osv_factory=None) -> int:
         return 2
     except (CollectorError, ValueError, OSError) as e:
         failed = True
+        _pr_error(args, "io_error" if isinstance(e, OSError) else "invalid_input", e)
         print(f"kefil: {e}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         failed = True
         return 130
-    except Exception:
+    except Exception as e:
         failed = True
+        _pr_error(args, "internal_error", type(e).__name__)
         raise
     finally:
         status.finalize(outcome=None if failed or status.outcome == "working" else status.outcome, failed=failed)
